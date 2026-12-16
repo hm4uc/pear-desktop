@@ -1,3 +1,10 @@
+<!-- FORK_ANDROID_START -->
+> **Fork cá nhân `hm4uc/pear-desktop` — hướng phát triển Android/Xiaomi.**
+> Code trực tiếp trên `master`, nhận cập nhật từ `pear-devs/pear-desktop` bằng merge.
+> Bắt đầu tại [quy trình phát triển](docs/QUY_TRINH_PHAT_TRIEN.md), [mục lục tài liệu](docs/README.md), [sản phẩm](PRODUCT.md) và [Clean Architecture](docs/ARCHITECTURE.md).
+> Hiện repo vẫn chứa mã Electron; phần Android là kế hoạch, chưa có APK. Nội dung upstream bên dưới mô tả bản desktop.
+<!-- FORK_ANDROID_END -->
+
 <div align="center">
 
 # :pear: Pear Desktop
