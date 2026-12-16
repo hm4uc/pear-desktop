@@ -1,32 +1,33 @@
-# Quy trình code trực tiếp trên master và lấy cập nhật upstream
+# Quy trình code trên nhánh android và lấy cập nhật upstream
 
 ## Mô hình của dự án
 
-Bạn sở hữu fork và phát triển trực tiếp trên `master`. Không cần tạo nhánh tính năng hoặc Pull Request để đưa code của mình lên fork. Repo gốc là nguồn tham khảo và cập nhật, không phải nơi bắt buộc gửi thay đổi.
+Bạn sở hữu fork và phát triển trực tiếp trên nhánh dài hạn `android`, được tạo từ `master` của fork cùng bộ tài liệu đã chuẩn bị. Không cần tạo thêm nhánh tính năng hoặc Pull Request để đưa code của mình lên fork. Repo gốc là nguồn tham khảo và cập nhật, không phải nơi bắt buộc gửi thay đổi.
 
 | Vị trí | Ý nghĩa |
 | --- | --- |
 | `D:\Development\pear-desktop` | Bản làm việc trên laptop |
 | `origin` | `https://github.com/hm4uc/pear-desktop.git` — nơi push code của bạn |
 | `upstream` | `https://github.com/pear-devs/pear-desktop.git` — nơi fetch code gốc |
-| `master` | Nhánh phát triển chính của fork |
+| `master` | Nhánh nền của fork, nơi tạo nhánh Android ban đầu |
+| `android` | Nhánh phát triển app Android và tài liệu tương ứng |
 
-`upstream/master` là bản tham chiếu cục bộ, chỉ thay đổi khi fetch. Fetch chỉ tải lịch sử, chưa sửa file đang làm. Merge mới kết hợp code của họ vào `master` của bạn. Push `origin master` đưa kết quả lên fork của bạn.
+`upstream/master` là bản tham chiếu cục bộ, chỉ thay đổi khi fetch. Fetch chỉ tải lịch sử, chưa sửa file đang làm. Merge mới kết hợp code của họ vào `android` của bạn. Push `origin android` đưa kết quả lên nhánh Android trong fork của bạn. Không cần cập nhật `master` trước khi merge trực tiếp `upstream/master` vào `android`.
 
 ## 1. Bắt đầu một phiên làm việc
 
-Chạy từng bước; nếu một lệnh lỗi thì xử lý trước khi chạy bước phụ thuộc.
+Chạy từng bước; nếu một lệnh lỗi thì xử lý trước khi chạy bước phụ thuộc. Lần đầu khi `origin/android` chưa tồn tại, bỏ qua dòng `pull`; lần push đầu ở phần 2 sẽ tạo nhánh remote và thiết lập tracking.
 
 ```powershell
 cd D:\Development\pear-desktop
 git status
-git switch master
-git pull --ff-only origin master
+git switch android
+git pull --ff-only origin android
 ```
 
 Nếu đang có thay đổi chưa commit, hoàn tất/commit phần cần giữ trước khi đổi nhánh hoặc đồng bộ. Nếu `pull --ff-only` báo phân kỳ, xem `git log --oneline --graph --all -20`, rồi kết hợp các commit của chính bạn bằng merge; không force push để bỏ qua vấn đề.
 
-Đọc [phạm vi](../PRODUCT.md), [kiến trúc](ARCHITECTURE.md), [thiết kế](../DESIGN.md) theo phần định sửa. Code và kiểm thử ngay trên `master`, chia công việc thành các commit nhỏ có thể hiểu và phục hồi.
+Đọc [phạm vi](../PRODUCT.md), [kiến trúc](ARCHITECTURE.md), [thiết kế](../DESIGN.md) theo phần định sửa. Code và kiểm thử ngay trên `android`, chia công việc thành các commit nhỏ có thể hiểu và phục hồi.
 
 ## 2. Lưu thay đổi lên fork
 
@@ -43,10 +44,10 @@ git add -p
 ```powershell
 git diff --cached
 git commit -m "feat(android): describe the completed change"
-git push origin master
+git push -u origin android
 ```
 
-Thay nội dung commit bằng mô tả thật. Không cần PR, cũng không cần push sang `upstream`. Trong phiên trợ lý, lệnh commit/push chỉ chạy khi thuộc yêu cầu hiện hành; tài liệu hướng dẫn không tự tạo quyền phát hành hoặc gửi code.
+Thay nội dung commit bằng mô tả thật. Lần đầu dùng `-u` để tạo `origin/android` và thiết lập tracking; các lần sau dùng `git push origin android`. Không cần PR, cũng không cần push sang `upstream`. Trong phiên trợ lý, lệnh commit/push chỉ chạy khi thuộc yêu cầu hiện hành; tài liệu hướng dẫn không tự tạo quyền phát hành hoặc gửi code.
 
 ## 3. Xem upstream có gì mới
 
@@ -54,19 +55,19 @@ Thay nội dung commit bằng mô tả thật. Không cần PR, cũng không c�
 
 ```powershell
 git fetch upstream --prune
-git log --oneline master..upstream/master
-git diff --stat master...upstream/master
+git log --oneline android..upstream/master
+git diff --stat android...upstream/master
 ```
 
-- Log cho biết các commit của upstream chưa nằm trong lịch sử `master`.
+- Log cho biết các commit của upstream chưa nằm trong lịch sử `android`.
 - Diff ba dấu chấm cho biết upstream thay đổi gì từ tổ tiên chung, để tránh nhầm với phần Android riêng của bạn.
 - Đọc phần liên quan trước khi nhận: thuật toán, nguồn nhạc, lỗi playback, thư viện, cấu hình build và license.
 
 ## 4. Nhận cập nhật và giữ phần code của bạn
 
-Điều kiện: đang ở `master`, `git status --porcelain` không có output. Nếu còn file chưa commit, lưu phần cần giữ vào commit trước. Không tự stash hoặc reset công việc đang dở.
+Điều kiện: đang ở `android`, `git status --porcelain` không có output. Nếu còn file chưa commit, lưu phần cần giữ vào commit trước. Không tự stash hoặc reset công việc đang dở.
 
-Tạo một nhánh backup chỉ để giữ mốc trước merge; bạn vẫn tiếp tục code trên `master`:
+Tạo một nhánh backup chỉ để giữ mốc trước merge; bạn vẫn tiếp tục code trên `android`:
 
 ```powershell
 $backupBranch = "backup/pre-upstream-$(Get-Date -Format yyyyMMdd-HHmmss)"
@@ -82,16 +83,16 @@ git diff --cached --stat
 git diff --cached
 ```
 
-Đọc cả thay đổi chưa stage nếu bạn vừa sửa kết quả merge. Kiểm tra các đường cập nhật, repo phát hành, lockfile, permission và các hướng dẫn agent mới từ upstream. Hướng dẫn của fork phải tiếp tục phản ánh mục tiêu Android và workflow `master` của chủ dự án.
+Đọc cả thay đổi chưa stage nếu bạn vừa sửa kết quả merge. Kiểm tra các đường cập nhật, repo phát hành, lockfile, permission và các hướng dẫn agent mới từ upstream. Hướng dẫn của fork phải tiếp tục phản ánh mục tiêu Android và workflow nhánh `android` của chủ dự án.
 
 Sau khi giải quyết conflict và kiểm thử thành công:
 
 ```powershell
-git commit -m "chore: merge upstream master"
-git push origin master
+git commit -m "chore(android): merge upstream master"
+git push origin android
 ```
 
-Không chạy `git merge --ff-only upstream/master` cho quy trình này: khi fork đã có commit riêng, hai phía thường phân kỳ và cần một merge thực sự. Không rebase `master` đã push, không force push và không reset fork về upstream.
+Không chạy `git merge --ff-only upstream/master` cho quy trình này: khi nhánh Android đã có commit riêng, hai phía thường phân kỳ và cần một merge thực sự. Không rebase `android` đã push, không force push và không reset fork về upstream.
 
 ## 5. Nếu có conflict
 
@@ -99,7 +100,7 @@ Không chạy `git merge --ff-only upstream/master` cho quy trình này: khi for
 
 ```text
 <<<<<<< HEAD
-Phần ở master của bạn
+Phần ở android của bạn
 =======
 Phần đến từ upstream
 >>>>>>> upstream/master
@@ -119,7 +120,7 @@ git merge --abort
 
 Lệnh này dùng trước khi tạo merge commit. Vì bắt đầu từ working tree sạch, bạn không phải trộn công việc chưa commit vào việc hủy merge. Giữ nhánh backup cho đến khi đã kiểm chứng.
 
-Nếu merge đã commit/push, xem lịch sử và dùng commit sửa hoặc revert merge phù hợp thay vì viết lại lịch sử `master`. Xác định đúng commit và parent trước khi revert; không dùng một hash ví dụ rồi chạy máy móc.
+Nếu merge đã commit/push, xem lịch sử và dùng commit sửa hoặc revert merge phù hợp thay vì viết lại lịch sử `android`. Xác định đúng commit và parent trước khi revert; không dùng một hash ví dụ rồi chạy máy móc.
 
 ## 6. Nếu chỉ cần một bản sửa upstream
 

@@ -1,13 +1,13 @@
 # Tài liệu phát triển Pear Android
 
-Bắt đầu từ [quy trình master và upstream](QUY_TRINH_PHAT_TRIEN.md). Đây là fork phát triển riêng; không mặc định gửi PR về repo gốc.
+Bắt đầu từ [quy trình nhánh android và upstream](QUY_TRINH_PHAT_TRIEN.md). Đây là fork phát triển riêng; không mặc định gửi PR về repo gốc.
 
 | Tài liệu | Dùng khi |
 | --- | --- |
 | [AGENTS.md](../AGENTS.md), [CLAUDE.md](../CLAUDE.md) | Agent bắt đầu công việc |
 | [PRODUCT.md](../PRODUCT.md) | Phạm vi Android/Xiaomi và tiêu chí hoàn thành |
 | [DESIGN.md](../DESIGN.md) | Giao diện, adaptive layout, accessibility |
-| [QUY_TRINH_PHAT_TRIEN.md](QUY_TRINH_PHAT_TRIEN.md) | Code trên master, commit/push, merge upstream, xử lý conflict |
+| [QUY_TRINH_PHAT_TRIEN.md](QUY_TRINH_PHAT_TRIEN.md) | Code trên android, commit/push, merge upstream, xử lý conflict |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | Clean Architecture, hướng phụ thuộc, tích hợp nguồn nhạc |
 | [FEATURE_PARITY.md](FEATURE_PARITY.md) | Theo dõi tính năng cốt lõi và từng plugin upstream |
 | [TESTING.md](TESTING.md) | Kiểm chứng domain, adapter, UI, Xiaomi, debug/release |

@@ -1,6 +1,6 @@
 ---
 name: pear-upstream-sync
-description: Đồng bộ upstream vào master của fork Pear và theo dõi phần port Android.
+description: Đồng bộ upstream/master vào nhánh android của fork Pear và theo dõi phần port Android.
 ---
 
 # Entrypoint Claude

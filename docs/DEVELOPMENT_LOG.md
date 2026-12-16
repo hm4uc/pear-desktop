@@ -2,6 +2,14 @@
 
 Mục mới nhất ở trên. Mỗi mục ngắn, đủ truy lại quyết định và kiểm chứng; mô tả hiện hành vẫn nằm trong tài liệu chuyên đề.
 
+## 16/12/2026 — Tách nhánh android và bổ sung chuẩn CLAUDE.md
+
+- Yêu cầu: tạo nhánh `android` từ `master` của fork, giữ bộ tài liệu hiện có và thêm nguyên văn bốn nhóm hướng dẫn hành vi do chủ dự án cung cấp.
+- Thực hiện: tạo và chuyển sang `android` tại commit `dfd27cf1`; giữ các chỉ dẫn riêng của Pear dưới nội dung chuẩn trong `CLAUDE.md`.
+- Đồng bộ tài liệu: chuyển nhánh làm việc sang `android`; nguồn nhận cập nhật vẫn là `upstream/master`. `master` tiếp tục là nhánh nền của fork. Mục khởi tạo bên dưới giữ quyết định lịch sử lúc đó.
+- Kiểm chứng: kiểm tra điểm tách nhánh, diff, liên kết tài liệu và frontmatter của các skill đồng bộ đã sửa; không cần build app cho thay đổi tài liệu.
+- Giới hạn: chưa scaffold Android, commit hoặc push các thay đổi của đợt này.
+
 ## 16/12/2026 — Khởi tạo bộ hướng dẫn Android
 
 - Yêu cầu: phát triển riêng trên `master` của `hm4uc/pear-desktop`, nhận cập nhật upstream, mục tiêu app Android đầy đủ tính năng theo Clean Architecture.

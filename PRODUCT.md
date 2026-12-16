@@ -2,7 +2,7 @@
 
 ## Mục tiêu đã xác nhận
 
-Chủ dự án phát triển fork `hm4uc/pear-desktop` thành app nhạc Android dùng hằng ngày trên Xiaomi, giao diện thích ứng cả dọc và ngang. Làm trực tiếp trên `master`; lấy cải tiến upstream khi phù hợp, không có mục tiêu đóng góp PR vào repo gốc.
+Chủ dự án phát triển fork `hm4uc/pear-desktop` thành app nhạc Android dùng hằng ngày trên Xiaomi, giao diện thích ứng cả dọc và ngang. Phát triển trực tiếp trên nhánh `android` được tạo từ `master` của fork; lấy cải tiến upstream khi phù hợp, không có mục tiêu đóng góp PR vào repo gốc.
 
 "Đầy đủ tính năng" là mục tiêu phát triển: mọi khả năng có ý nghĩa trên Android phải có trong [bảng đối chiếu](docs/FEATURE_PARITY.md), có trạng thái và kiểm chứng. Các chức năng dành riêng cho desktop cần phương án Android tương ứng hoặc ghi rõ giới hạn; không âm thầm coi chúng là hoàn thành.
 

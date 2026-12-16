@@ -1,6 +1,6 @@
 # Hướng dẫn phát triển Pear Android
 
-Fork cá nhân `hm4uc/pear-desktop`, phát triển trực tiếp trên `master`, không mặc định gửi PR về upstream. Mục tiêu: app nhạc Android đầy đủ tính năng phù hợp Xiaomi, cả dọc và ngang. Quyết định của chủ dự án trong hội thoại được ưu tiên so với mặc định của tài liệu.
+Fork cá nhân `hm4uc/pear-desktop`, phát triển trực tiếp trên nhánh `android` được tạo từ `master` của fork, không mặc định gửi PR về upstream. Mục tiêu: app nhạc Android đầy đủ tính năng phù hợp Xiaomi, cả dọc và ngang. Quyết định của chủ dự án trong hội thoại được ưu tiên so với mặc định của tài liệu.
 
 ## Đọc theo công việc
 

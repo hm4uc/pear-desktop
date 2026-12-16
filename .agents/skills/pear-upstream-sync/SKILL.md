@@ -1,11 +1,11 @@
 ---
 name: pear-upstream-sync
-description: Nhận cập nhật pear-devs vào master của fork hm4uc, xử lý conflict và theo dõi phần cần port sang Android mà không viết lại lịch sử.
+description: Nhận cập nhật upstream/master của pear-devs vào nhánh android của fork hm4uc, xử lý conflict và theo dõi phần cần port mà không viết lại lịch sử.
 ---
 
 # Đồng bộ fork phát triển riêng
 
-Nguồn thao tác chuẩn: [QUY_TRINH_PHAT_TRIEN.md](../../../docs/QUY_TRINH_PHAT_TRIEN.md), đặc biệt phần 3–7. Fork này code trực tiếp trên master; không tự tạo PR sang repo gốc.
+Nguồn thao tác chuẩn: [QUY_TRINH_PHAT_TRIEN.md](../../../docs/QUY_TRINH_PHAT_TRIEN.md), đặc biệt phần 3–7. Fork này phát triển Android trên nhánh `android`, tạo từ `master`; merge `upstream/master` trực tiếp vào `android` khi cần. Không tự tạo PR sang repo gốc.
 
 1. Xác minh repo, nhánh, working tree, origin và upstream. Có thay đổi chưa lưu thì giữ nguyên và hoàn tất phần được phép trước; không stash/reset tự động.
 2. Fetch upstream, xem commit/diff và các dependency liên quan. Đánh giá ảnh hưởng desktop, Android, cấu hình build/release và tài liệu hướng dẫn.

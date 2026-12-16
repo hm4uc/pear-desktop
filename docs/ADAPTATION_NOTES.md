@@ -26,7 +26,7 @@ Các đường dẫn trên chỉ là provenance, không phải dependency runtim
 - Luật iOS/Xcode, quản lý 10 phiên bản sản phẩm, thao tác chat/Office/OnlyOffice.
 - Turborepo, React/shadcn, hook/plugin của OpenWork và công cụ QA cổng riêng: chưa phù hợp stack Android dự kiến.
 - Mật khẩu, cookie, token, `.env`, MCP server config, Claude settings hoặc hook của máy cá nhân.
-- Yêu cầu tự commit/push mọi lần, gửi PR, hoặc duy trì `main`: thay bằng lựa chọn `master` của chủ dự án và phạm vi yêu cầu hiện hành.
+- Yêu cầu tự commit/push mọi lần, gửi PR, hoặc duy trì `main`: thay bằng lựa chọn nhánh của chủ dự án và phạm vi yêu cầu hiện hành. Quyết định mới nhất: phát triển trên `android` được tạo từ `master` của fork.
 - Ràng buộc chỉ light mode, màu Viettel, cỡ chữ desktop 13px và đường dẫn component không có ở Pear.
 
 ## Cách tổ chức tương thích nhiều agent
