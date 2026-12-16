@@ -1,6 +1,6 @@
 # Thiết kế giao diện Android
 
-Phạm vi: giao diện Android mới. Code Electron hiện có vẫn theo cấu trúc upstream. Bối cảnh và thiết bị: [PRODUCT.md](PRODUCT.md). Các quy tắc dưới đây là tiêu chí thiết kế, chưa phải mô tả UI đã triển khai.
+Phạm vi: giao diện Android trong `app/`; nhánh này không còn mã Electron. Bối cảnh và thiết bị: [PRODUCT.md](PRODUCT.md). Hiện có search với loading/empty/error/retry/phân trang, mini player và Now Playing. Cửa sổ từ 840dp bố trí search và player cạnh nhau; cửa sổ hẹp mở player bằng sheet, chiều cao thấp giảm artwork. Chưa thêm tab Home/Library khi chưa có chức năng. Navigation rail/bottom navigation dưới đây là hướng cho đợt có nhiều màn.
 
 ## Ưu tiên trải nghiệm
 

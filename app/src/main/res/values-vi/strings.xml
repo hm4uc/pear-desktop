@@ -1,0 +1,22 @@
+<resources>
+  <string name="app_name">Pear Music</string>
+  <string name="search_hint">Tìm bài hát hoặc nghệ sĩ</string>
+  <string name="search_intro">Tìm một bài hát để bắt đầu nghe.</string>
+  <string name="search_empty">Không tìm thấy bài hát. Hãy thử từ khóa khác.</string>
+  <string name="clear_search">Xóa tìm kiếm</string>
+  <string name="load_more">Tải thêm bài hát</string>
+  <string name="retry">Thử lại</string>
+  <string name="play">Phát</string>
+  <string name="pause">Tạm dừng</string>
+  <string name="seek">Tua bài hát</string>
+  <string name="open_player">Mở trình phát</string>
+  <string name="now_playing">Đang phát</string>
+  <string name="player_empty">Chọn một bài hát để bắt đầu nghe.</string>
+  <string name="playback_failed">Chưa phát được bài này. Hãy thử lại hoặc chọn bài khác.</string>
+  <string name="error_network">Chưa kết nối được. Hãy kiểm tra mạng và thử lại.</string>
+  <string name="error_auth">Phiên hiện tại chưa có quyền truy cập nội dung này.</string>
+  <string name="error_rate_limit">Có quá nhiều yêu cầu. Hãy thử lại sau ít phút.</string>
+  <string name="error_request">Nhập tên bài hát hoặc nghệ sĩ để tìm kiếm.</string>
+  <string name="error_unavailable">Nội dung này hiện không khả dụng.</string>
+  <string name="error_source">Dịch vụ nhạc trả về dữ liệu chưa xử lý được. Hãy thử lại sau.</string>
+</resources>

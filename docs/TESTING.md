@@ -1,82 +1,54 @@
-# Kiểm thử và bằng chứng
+# Kiểm thử Android
 
-## Trạng thái công cụ
+Project Gradle và wrapper ở root. Cần JDK >=17, SDK 36, Build Tools 36.0.0; laptop đã có JDK 21/SDK. local.properties là file riêng của máy, được ignore. Không dùng Node/pnpm.
 
-Ngày dựng tài liệu 16/12/2026: có Node 22, pnpm 11 và adb trên laptop; manifest desktop yêu cầu pnpm >=12. Chưa tạo Android project, chưa xác minh Android SDK/JDK/Gradle tương thích; chưa có thiết bị trong `adb devices -l` lúc kiểm tra. Không coi môi trường của MyAgents là đã được cấu hình cho repo này.
+## Bộ kiểm chính
 
-## Chọn kiểm tra theo thay đổi
+```powershell
+.\gradlew.bat verifyArchitecture :core:domain:test :core:data:test :app:testDebugUnitTest :app:lintDebug :app:assembleDebug
+```
 
-| Phần thay đổi | Kiểm chứng tối thiểu phù hợp |
+| Kiểm tra | Bằng chứng |
 | --- | --- |
-| Tài liệu/rules/skills | Link tương đối, frontmatter skill, đường dẫn, diff và tính nhất quán; không cần build app |
-| Domain Android | Test JVM qua interface: quy tắc queue/phiên phát, hủy/race/lỗi liên quan |
-| Data/source adapter | Contract test metadata/stream/auth/error với fixture đã lọc secrets; integration với nguồn thật khi khả thi |
-| Playback adapter | Test integration và chạy thật: nền, focus, media buttons, route, lifecycle |
-| UI | Test state có ý nghĩa và thao tác ở kích thước bị ảnh hưởng; ảnh/quay làm bằng chứng |
-| Dependency, manifest, merge upstream | Build/check phần bị tác động; đọc merged manifest, thay đổi schema và đích update/release |
-| Release Android | Build variant phát hành thực tế, ký đúng, cài/khởi chạy/nâng cấp và kiểm tra R8/runtime |
+| verifyArchitecture | Ma trận dependency, domain JVM, import sai lớp |
+| core:domain:test | VolumeCurve: biên, ánh xạ, round-trip, giá trị không hợp lệ |
+| core:data:test | LRC; HTTP search/metadata/continuation/lỗi; cache audio/expiry và che URL |
+| app:testDebugUnitTest | Debounce, cô lập kết quả đến muộn, retry phân trang và loại trùng qua MusicCatalog |
+| app:lintDebug | Lint Android và manifest |
+| app:assembleDebug | Compile/đóng gói APK debug |
 
-Test tập trung hành vi và lỗi có khả năng xảy ra. Không viết test chỉ so câu chữ tài liệu hoặc lặp nguyên implementation. Async test chờ điều kiện với hạn trần, dùng fake clock/scheduler khi thích hợp; không dựa vào sleep cố định để khẳng định sự kiện đã xảy ra.
+CI ở .github/workflows/android.yml chạy bộ kiểm trên nhánh android; chưa coi là đã chạy GitHub CI chỉ vì có workflow.
 
-## Desktop đang có
+## Chứng minh chốt kiến trúc
 
-Sau khi cài dependencies bằng package manager đúng yêu cầu:
+Thử import Android có chủ ý trong một file domain tạm, chạy verifyArchitecture và xác nhận thất bại đúng lý do; sau đó xóa probe. Không commit file thử. Đây là kiểm tra chốt có bắt vi phạm, không chỉ kiểm output thành công.
 
-```powershell
-npx --yes pnpm@12 check
-npx --yes pnpm@12 build
-```
+## Runtime
 
-Chạy Playwright theo phạm vi khi thay hành vi desktop; xem script `test` và cấu hình hiện hành trong repo. Không thay `pnpm test` bằng kiểm tra chữ trong source rồi báo đã chạy UI.
+APK debug: app/build/outputs/apk/debug/app-debug.apk; appId com.hm4uc.pear.debug. Đã có search guest và luồng UI → contract → Media3 service với NewPipe resolver. Chưa tạo bộ instrumentation test. Có thể dùng AVD riêng cho ca kiểm triển khai; không cài/gỡ app hoặc đổi setting trên máy cá nhân ngoài phạm vi được yêu cầu.
 
-## Android sau khi có scaffold
-
-Các lệnh dưới đây là ví dụ cho cấu trúc dự kiến ở [ARCHITECTURE.md](ARCHITECTURE.md), chưa chạy được lúc tài liệu được tạo. Xác minh tên task thực bằng wrapper; cập nhật tài liệu khi project tồn tại.
+Probe mạng thật, chạy chủ động và tách khỏi CI/unit tests:
 
 ```powershell
-cd D:\Development\pear-desktop\android
-.\gradlew.bat :core:domain:test :app:lintDebug :app:assembleDebug
+.\gradlew.bat :core:data:liveSourceProbe --console=plain
 ```
 
-Instrumentation cần thiết bị/emulator thực sự kết nối:
+Probe kiểm metadata, continuation, giải audio rồi đọc range 1.024 byte; chỉ log số lượng, loại audio và HTTP status, không log URL ký hoặc headers. Kết quả phụ thuộc mạng/dịch vụ tại thời điểm chạy, không thay kiểm Media3 trên Android. Unit tests dùng MockWebServer/fake catalog và clock giả, không gọi YouTube.
 
-```powershell
-.\gradlew.bat :app:connectedDebugAndroidTest
-```
+Ngày 16/12/2026 đã kiểm thủ công trên AVD riêng `Pear_API35`, Android 15/API 35 x86_64, profile Pixel 7/WHPX. Search thật → Media3 PLAYING, tiến trình tăng, pause và seek khoảng phút 33, chuyển Home/khóa màn hình vẫn PLAYING và foreground service hoạt động. Media commands và nút notification điều khiển cùng session; bản cuối chạm metadata notification dùng lại cùng Activity/task và giữ query. Rotation giữ query/bài; đã xem dọc/ngang, resize cửa sổ 1280×800dp, Việt/Anh, light/dark và font 130%. Crash buffer trống trong ca kiểm. Emulator chạy không phát âm ra host; chưa đánh giá chất lượng âm thanh trên loa/tai nghe hoặc chính sách Xiaomi.
 
-Build debug không chứng minh release chạy; trước phân phối, dùng task đúng variant release và cài thử artifact đó. Không tự tạo release key hoặc ghi password vào source chỉ để lệnh build chạy.
+Ảnh thực tế được lưu cục bộ trong `qa-results/p1/` (gitignored). AVD đã tắt sau kiểm; có thể mở lại từ Android Studio. Đây là ca kiểm thủ công, chưa phải instrumentation suite; không đại diện mọi API từ minSdk 26 hoặc release/R8 runtime.
 
-## Xác định thiết bị mục tiêu
+Khi triển khai từng tính năng cần kiểm: phone/tablet width, dọc/ngang/split-screen, insets, font/display scale, TalkBack, text dài; nguồn nhạc thật, màn khóa/notification, audio focus/Bluetooth; pin mặc định và OS kill/force-stop trên Xiaomi; offline/reconnect/hết phiên; process death/persistence; download hủy/retry/hết dung lượng; nâng cấp signature/schema.
 
 ```powershell
 adb devices -l
 adb -s DEVICE_SERIAL shell getprop ro.product.model
 adb -s DEVICE_SERIAL shell getprop ro.build.version.release
-adb -s DEVICE_SERIAL shell wm size
-adb -s DEVICE_SERIAL shell wm density
 ```
 
-Thay `DEVICE_SERIAL` bằng serial thật. Ghi model, Android, HyperOS/MIUI, ABI/RAM nếu cần và kích thước cửa sổ; không commit serial/tài khoản/log thô có dữ liệu cá nhân. Không tự thay cài đặt hệ thống hoặc gỡ app bản đang dùng để kiểm thử.
+Ghi thiết bị/Android/HyperOS thật; không commit serial/log/tài khoản thô. Chưa có Xiaomi thì chỉ báo emulator hoặc build, không báo đã kiểm máy thật. Build debug không chứng minh release/R8/signing chạy đúng.
 
-## Ma trận Xiaomi
+## Ghi kết quả
 
-Mục tiêu là các ca dưới đây, không phải kết quả đã đạt. Nếu chưa có máy Xiaomi, test emulator vẫn hữu ích nhưng báo rõ giới hạn.
-
-| Nhóm | Ca cần chứng minh |
-| --- | --- |
-| Bố cục | Hẹp/rộng, dọc/ngang, split-screen nếu máy hỗ trợ, insets/cutout, bàn phím |
-| Accessibility | Font scale lớn, display scaling, TalkBack, content description, hit target |
-| Playback nền | Chuyển app, khóa màn hình, tiếp tục nghe theo policy, media notification và màn khóa |
-| Audio | Tai nghe có dây nếu có, Bluetooth, tháo kết nối, audio focus, cuộc gọi/gián đoạn |
-| Xiaomi lifecycle | Điều kiện pin mặc định, battery saver, tiến trình bị OS dừng, người dùng force-stop; phân biệt nguyên nhân và giới hạn |
-| Network/auth | Wi-Fi/mobile chuyển nhau, offline/reconnect, timeout, session hết hạn, stream URL hết hạn |
-| State | Xoay máy, recreate activity, process death và mở lại, queue/position/preferences được khôi phục |
-| Dữ liệu | Thư viện lớn, kết quả rỗng, bài không còn khả dụng, thiếu metadata/artwork/lyrics |
-| Download | Mất mạng, hủy/retry, hết chỗ, khởi động lại, mở nội dung cục bộ |
-| Nâng cấp | Cài bản mới đè đúng appId/signature, migration, cache và tài khoản được giữ đúng |
-
-Không tự yêu cầu tắt toàn bộ tối ưu pin ngay khi thấy ngắt nhạc. Thu log và xác định lỗi app hay giới hạn hệ thống trước; nếu cần hướng dẫn quyền/cài đặt, nói rõ lý do và không hứa bypass force-stop.
-
-## Mẫu ghi bằng chứng
-
-Trong [DEVELOPMENT_LOG.md](DEVELOPMENT_LOG.md), ghi: commit/phạm vi, môi trường, lệnh/ca đã chạy, kết quả thật, artifact liên quan và phần chưa kiểm. Log đã lọc token/cookie/tên tài khoản; screenshot không lộ dữ liệu riêng. Artifact tạm nằm ngoài Git hoặc trong thư mục đã ignore.
+Ghi lệnh, môi trường, kết quả và phần chưa kiểm trong [nhật ký](DEVELOPMENT_LOG.md). Test hành vi qua interface; async chờ điều kiện có hạn trần. Không viết test chỉ so câu chữ hoặc lặp implementation; chọn phạm vi kiểm theo thay đổi.

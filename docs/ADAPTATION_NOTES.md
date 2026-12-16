@@ -34,3 +34,7 @@ Các đường dẫn trên chỉ là provenance, không phải dependency runtim
 `AGENTS.md` là nguồn quy tắc chung; `CLAUDE.md` import và dẫn tới nó. Tài liệu sản phẩm/thiết kế/kiến trúc có nguồn riêng; `.claude/rules/` chỉ định điều kiện đọc. Skills chuẩn ở `.agents/skills/`; entrypoint `.claude/skills/` dẫn tới cùng nội dung bằng link tương đối, không yêu cầu symlink Windows hoặc quyền quản trị.
 
 Các quy tắc kiến trúc mới chỉ là tài liệu cho đến khi Android project có dependency graph, compile và tests kiểm chứng chúng. Không báo "đã áp dụng Clean Architecture vào mã Android" khi chưa tạo project.
+
+## Sau khi tách Android thuần
+
+Gradle ở root, Electron và công cụ desktop đã bỏ. Nhận upstream bằng fetch/review/port chọn lọc để không đưa desktop trở lại. Rule paths Claude áp dụng app/core/Gradle. License giữ nguyên; danh mục tính năng trỏ URL commit cố định thay vì thư mục đã xóa.

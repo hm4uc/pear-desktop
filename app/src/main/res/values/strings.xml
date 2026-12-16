@@ -1,0 +1,22 @@
+<resources>
+  <string name="app_name">Pear Music</string>
+  <string name="search_hint">Search songs or artists</string>
+  <string name="search_intro">Find a song to start listening.</string>
+  <string name="search_empty">No songs found. Try another search.</string>
+  <string name="clear_search">Clear search</string>
+  <string name="load_more">Load more songs</string>
+  <string name="retry">Try again</string>
+  <string name="play">Play</string>
+  <string name="pause">Pause</string>
+  <string name="seek">Seek in song</string>
+  <string name="open_player">Open player</string>
+  <string name="now_playing">Now playing</string>
+  <string name="player_empty">Choose a song to start listening.</string>
+  <string name="playback_failed">This song could not be played. Try again or choose another song.</string>
+  <string name="error_network">Could not connect. Check your connection and try again.</string>
+  <string name="error_auth">This content requires access that is not available in this session.</string>
+  <string name="error_rate_limit">Too many requests. Try again shortly.</string>
+  <string name="error_request">Enter a song or artist to search.</string>
+  <string name="error_unavailable">This content is not available.</string>
+  <string name="error_source">The music service returned an unexpected response. Try again later.</string>
+</resources>

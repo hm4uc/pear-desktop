@@ -5,7 +5,7 @@ description: Chẩn đoán lỗi hoặc kiểm chứng playback, lifecycle, data
 
 # Chẩn đoán và kiểm chứng Android
 
-Đọc [TESTING.md](../../../docs/TESTING.md), rồi phần liên quan trong [kiến trúc](../../../docs/ARCHITECTURE.md). Kiểm project/wrapper/task thật trước khi chạy lệnh mẫu; hiện trạng có thể chỉ là repo Electron.
+Đọc [TESTING.md](../../../docs/TESTING.md), rồi phần liên quan trong [kiến trúc](../../../docs/ARCHITECTURE.md). Project Android và wrapper ở root; dùng task Gradle thực tế, không dùng lệnh Node/pnpm.
 
 1. Chốt hành vi kỳ vọng và ca tái hiện, lấy log/state đã lọc token. Phân biệt lỗi nguồn, policy domain, adapter, UI và giới hạn hệ thống; không sửa theo phỏng đoán từ một ảnh.
 2. Chọn mức kiểm phù hợp: JVM cho policy, contract/integration cho adapter, thao tác runtime cho media/lifecycle/UI. Test async chờ điều kiện với hạn trần; tách clock/scheduler khi cần.

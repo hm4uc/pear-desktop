@@ -1,92 +1,61 @@
-# Clean Architecture cho Android
+# Clean Architecture — cấu trúc đang có
 
-## Hiện trạng và quyết định dự kiến
+## Các module
 
-Ngày 16/12/2026: mã hoạt động hiện có là Electron/TypeScript trong `src/`, plugin trong `src/plugins/`, build desktop ở root. Chưa có implementation Android. Sơ đồ và đường dẫn Android bên dưới là thiết kế đích, không phải cấu trúc đã tạo.
+Project Gradle ở root nhánh `android`; không còn Electron/Node/Vite/website. Không có lớp project `android/` lồng thêm.
 
-Giữ mã upstream ở vị trí hiện tại để giảm conflict. Đặt project Android độc lập trong `android/`; không di chuyển cả `src/` hoặc đổi toàn bộ hệ thống build chỉ để áp dụng một sơ đồ thư mục mới.
+| Module | Phần đã có | Phụ thuộc nội bộ |
+| --- | --- | --- |
+| app | Composition root PearApplication, Activity, SearchViewModel, Compose search/player, theme | domain, data, playback |
+| core:domain | Kotlin/JVM: Track, MusicCatalog/SearchPage, lỗi nguồn, PlaybackController/Snapshot, lyrics, VolumeCurve | Không module khác |
+| core:data | Kotlin/JVM: YouTubeMusicSource, NewPipeStreamResolver, LrcLyricsParser | domain |
+| core:playback | Android library: PlaybackSessionService, Media3PlaybackController, resolver bridge và MediaItem mapper | domain |
 
-Phương án ban đầu: Kotlin + Compose, Media3 làm playback adapter, lưu trữ Android phía ngoài domain. Chưa chốt phiên bản Gradle/AGP/Kotlin, SDK, HTTP/database/DI library. Chọn phiên bản tương thích khi scaffold, dùng Gradle wrapper và dependency versions tập trung; không đoán phiên bản từ tài liệu cũ.
-
-## Gate trước khi xây rộng
-
-Phải chứng minh một luồng nguồn nhạc thật: lấy metadata, phân trang, đăng nhập nếu tính năng cần, lấy nội dung có thể phát, xử lý hết phiên và URL hết hạn. Media3 là engine phát, không phải implementation truy cập YouTube Music.
-
-Ghi thử nghiệm và tradeoff native so với fork mobile tham khảo trong nhật ký trước khi đóng quyết định công nghệ. Nếu cần embedded browser hoặc Rust/Tauri, thay adapter hoặc đề xuất điều chỉnh kiến trúc có lý do; domain và quy tắc UI không phụ thuộc engine. Không mặc định lấy code của fork Android không chính thức mà chưa kiểm license, hoạt động và dependency.
-
-## Hướng phụ thuộc
+Data dùng OkHttp, kotlinx.serialization và NewPipeExtractor, vẫn là JVM; chưa có database hoặc token store. Domain dùng Coroutines/Flow thuần JVM. Chỉ tách thêm module/interface/use case khi có trách nhiệm thật, không dựng lớp chuyển tiếp getter. Khi thêm Room/DataStore Android phải chủ động đổi cấu hình data hoặc tách platform adapter nếu có nhu cầu độc lập.
 
 ```mermaid
 flowchart TD
-  App[App: composition root] --> UI[Presentation: Compose + ViewModel]
-  App --> Data[Data adapters: remote + local]
-  App --> Playback[Playback adapter: Android + Media3]
-  UI --> Domain[Domain: models + policies + ports + use cases]
+  App[App: composition root] --> UI[Presentation: Compose]
+  App --> Data[Data: parser và source adapters]
+  App --> Playback[Playback: Android + Media3]
+  UI --> Domain[Domain: models, policies, ports]
   Data --> Domain
   Playback --> Domain
 ```
 
-Mũi tên là phụ thuộc mã nguồn. `domain` không import presentation, Android SDK, Compose, Media3, Room, HTTP DTO, Electron, DOM hoặc Node. Interface cho nhu cầu nghiệp vụ đặt ở domain; adapter bên ngoài thực hiện interface đó. Điểm lắp ghép ở app tạo implementation và cung cấp dependency.
+Domain không biết Android, Compose, Media3, HTTP DTO, database hay app. Contract nghiệp vụ đặt ở domain; implementation ở ngoài. Track chỉ chứa định danh/metadata, không chứa URL audio tạm, headers hoặc secrets. SearchCursor gắn query/source, che token khi chuyển thành chuỗi. LyricsParser trả model domain.
 
-## Cấu trúc ban đầu dự kiến
+UI ở `app/.../feature/` dùng domain/UI state, không import data/playback/Media3. PearApplication là điểm tạo implementation. SearchViewModel debounce 350ms, hủy task cũ và dùng generation để kết quả muộn không ghi đè query mới; phân trang giữ dữ liệu khi lỗi, chống trùng ID và không trộn query.
 
-```text
-android/
-  app/                 # composition root, navigation, presentation theo feature
-  core/domain/         # Kotlin/JVM: model, policy, ports, use cases
-  core/data/           # repo implementations, source adapters, database/settings
-  core/playback/       # Media3, session/service, audio focus, system controls
-```
+## Chốt tự động
 
-Đây là mức tách đủ cho các trách nhiệm có thật, chưa phải yêu cầu tạo hàng chục module rỗng. Design system có thể bắt đầu ở package trong app; chỉ tách module khi có nhu cầu độc lập và được build kiểm chứng. Chia `feature/player`, `feature/search`, `feature/library` ở presentation; không để feature gọi trực tiếp implementation của feature khác.
+Task `verifyArchitecture` kiểm ma trận project dependency, domain không áp dụng Android plugin, import framework/adapter trong domain và import adapter trong presentation. `:core` chỉ là nhóm Gradle.
 
-## Trách nhiệm và contract
+Task chạy trước preBuild/check và trong CI. Compile JVM cùng tests chứng minh domain không cần Android SDK. Code review vẫn phải xét quyền sở hữu state, I/O ẩn và contract; tên thư mục không đủ chứng minh kiến trúc.
 
-| Lớp | Sở hữu | Không đưa vào interface ra ngoài |
-| --- | --- | --- |
-| Domain | TrackId, queue, playback policy, domain error, repository/player ports | Context, Uri/Bundle, Player của Media3, JSON/HTTP response |
-| Presentation | UiState, user intent, chuyển domain state thành dữ liệu hiển thị | Token, SQL, gọi nguồn nhạc hoặc tạo engine phát |
-| Data | HTTP/browser source, cache, mapping DTO, persistence, session storage | Chi tiết DTO/schema vào UI hoặc domain |
-| Playback | Một playback owner, MediaSession/engine, audio focus, route, timing | Media3 types rò vào business rule |
-| App | Tạo và nối implementation, cấu hình runtime, navigation host | Chính sách hàng đợi bị nhân đôi ở navigation |
+## Logic đã chuyển
 
-Port chỉ bao phủ nhu cầu có thật, chẳng hạn quan sát phiên phát, phát/tạm dừng/seek, đọc metadata và chỉnh hàng đợi. Interface nhỏ nhưng chứa hành vi có ý nghĩa; tránh một use case/class rỗng cho mỗi getter hoặc dựng lớp repository chỉ để đổi tên HTTP client.
+- VolumeCurve: lũy thừa ba và inverse, bỏ DOM/prototype patch.
+- LrcLyricsParser: metadata, timestamp lặp, chorus, karaoke, offset, test timing và Unicode.
 
-Ví dụ luồng: nhấn một bài → ViewModel chuyển ý định → use case kiểm chính sách và tạo queue → player port → playback adapter → state được quan sát qua domain → UI cập nhật. Notification và Bluetooth đi vào cùng owner, không duy trì queue riêng.
+Nguồn và khác biệt ở [UPSTREAM.md](UPSTREAM.md). Có thuật toán chưa đồng nghĩa toàn bộ plugin/provider/UI đã port xong.
 
-## Các quy tắc nghiệp vụ phải định nghĩa trước
+## Playback và dữ liệu
 
-- Queue dùng ID ổn định; quy định rõ shuffle/repeat, bài trùng, xóa bài hiện tại, chuyển bài khi lỗi và khôi phục vị trí.
-- Phân biệt ý định người dùng (muốn phát) với engine đang buffering/paused/error; tránh tự resume sau mất audio focus hoặc đổi thiết bị nếu chưa có policy.
-- Progress cập nhật theo clock có thể thay trong test; sự kiện đến muộn của bài trước không được ghi đè bài mới.
-- Query/search có cancellation và thứ tự kết quả; download có ID, trạng thái, dung lượng và tính idempotent cho retry.
-- Domain error có ý nghĩa ổn định; adapter ánh xạ lỗi mạng/auth/format/permission. UI ánh xạ sang resources được dịch.
+PlaybackSessionService sở hữu và giải phóng duy nhất ExoPlayer/MediaSession. Có audio focus, xử lý tháo tai nghe, kiểm controller nội bộ/trusted và khai foreground service media playback. Media3PlaybackController thực hiện contract domain, kết nối lười khi chọn bài và lấy state từ session. Chỉ poll tiến trình khi có subscriber UI; notification/Bluetooth điều khiển cùng session.
 
-## State, concurrency và persistence
+Session activity dùng launch intent của app, PendingIntent immutable và CLEAR_TOP/SINGLE_TOP để quay về Activity đang có. UI không tạo player mới khi mở từ notification. Hành vi đã kiểm trên emulator; không coi đó là kiểm persistence sau process death.
 
-- Dùng luồng state một chiều; Kotlin coroutines/Flow có thể là dependency thuần JVM của domain khi có lý do. Không dùng global scope; cancellation/timeout/retry có chủ sở hữu.
-- Repository quyết định nguồn dữ liệu và freshness; UI không tự kết hợp ba cache. Retry có giới hạn, chỉ tự retry tác vụ phù hợp và không tạo thao tác ghi trùng.
-- Tách metadata bền, queue/position có thể phục hồi, dữ liệu tạm và secrets. Schema migration có test trước khi thay bản dùng hằng ngày.
-- Tiến trình bị kill khác với activity bị recreate. Xoay máy không reset playback; khôi phục process không mặc định tự bật nhạc.
-- Background playback theo lifecycle của media session/service; tuân thủ permission/foreground service hiện hành khi triển khai. UI lifecycle không là lifecycle của engine.
-- Không phát cùng một bài bằng cả WebView và Media3. Nếu thử browser playback, bridge chỉ phát hành contract có kiểm tra origin, input và trạng thái; không đưa browser vào domain.
+MediaItem mang `pear://youtube-music/<trackId>`. ResolvingDataSource gọi PlaybackSourceResolver trên loader thread; PearApplication nối NewPipeStreamResolver của data vào bridge của playback. Hai adapter không phụ thuộc project lẫn nhau. URL/headers được giải ngay trước khi mở nguồn, cache ngắn tối đa 5 phút với khoảng đệm hết hạn 60 giây; không lưu vào metadata/database/log. NewPipe được khởi tạo và serialize extraction tại adapter vì có global state. App bật NIO core-library desugaring và có quy tắc R8 Rhino theo dependency.
 
-## Quan hệ với code upstream
+YouTubeMusicSource bootstrap context khách từ website, gọi search/filter bài hát và continuation; không nhúng cookie tài khoản. Timeout/cancellation và HTTP/parse errors ánh xạ sang lỗi domain. Nguồn này không phải API có cam kết ổn định; giữ fixture test và probe mạng riêng để phát hiện thay đổi. Guest metadata/phân trang/audio đã có bằng chứng; account, phục hồi sau lỗi stream, process death và Xiaomi chưa được xác minh. VolumeCurve chưa nối engine/UI.
 
-TypeScript/Electron không được coi là module Kotlin dùng chung. Khi port thuật toán, ghi file và commit nguồn, chuyển dữ liệu mẫu thành contract test, rồi đối chiếu kết quả. Những thao tác Electron như tray, global shortcuts, Touch Bar hoặc desktop RPC cần adapter Android phù hợp hoặc trạng thái chưa hỗ trợ.
+Định nghĩa queue/shuffle/repeat/persistence bằng contract và test khi triển khai. Network/storage có cancellation, timeout và retry giới hạn; secrets không đi vào UI/domain/log. Debug và release cùng logic; debug tách appId.
 
-Giữ thay đổi riêng trong `android/`, docs và cấu hình thực sự cần; nếu phải sửa thuật toán upstream ở `src/`, giới hạn diff và ghi lý do. Merge upstream không tự chuyển cải tiến sang implementation Android; dùng [bảng parity](FEATURE_PARITY.md) để theo dõi.
+## Toolchain và nguồn cập nhật
 
-## Kiểm chứng kiến trúc
+AGP 9.0.0, Gradle 9.1.0, Kotlin/Compose compiler 2.2.10; compile/target SDK 36, minSdk 26. Version catalog pin dependency; không khẳng định chúng là bản mới nhất. Android modules dùng Kotlin tích hợp AGP, không thêm kotlin-android plugin.
 
-Khi có project Android, dùng Gradle dependency graph và compile của module domain để kiểm chiều import; thêm kiểm tra dependency khi hệ thống build hỗ trợ. Test hành vi qua interface mà UI/caller sử dụng, với fake hợp lý cho network/clock/storage. Integration test kiểm mapping, persistence và Media3 adapter; UI test không thay thế test queue.
+Nguồn chính thức: [AGP compatibility](https://developer.android.com/build/releases/agp-9-0-0-release-notes), [built-in Kotlin](https://developer.android.com/build/migrate-to-built-in-kotlin), [MediaSessionService](https://developer.android.com/media/media3/session/background-playback).
 
-Mỗi thay đổi module phải trả lời: ai sở hữu state; caller cần biết gì; có phụ thuộc ngược không; lỗi/cancel được xử lý ở đâu; test nào chứng minh hành vi. Một interface có một implementation vẫn có ích khi cô lập Android/I/O khỏi domain; không tạo interface cho mọi class thuần chỉ để đạt số lớp.
-
-## Nguồn tham khảo
-
-- [Android app architecture](https://developer.android.com/topic/architecture): phân tách trách nhiệm, state và lifecycle.
-- [Media3](https://developer.android.com/media/media3): player/session và tích hợp playback.
-- [Adaptive UI](https://developer.android.com/develop/ui/compose/layouts/adaptive/get-started-with-adaptive-apps): layout theo cửa sổ.
-
-Đây là tài liệu Clean Architecture của fork; không khẳng định mọi lựa chọn module ở trên là bắt buộc theo hướng dẫn Android chính thức.
+Nhận upstream bằng fetch/review/port theo [UPSTREAM.md](UPSTREAM.md); không merge mã desktop trở lại nhánh Android thuần.

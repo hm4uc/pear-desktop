@@ -8,14 +8,17 @@ Chủ dự án phát triển fork `hm4uc/pear-desktop` thành app nhạc Android
 
 ## Hiện trạng ngày 16/12/2026
 
-- Repo đang chứa ứng dụng Electron/TypeScript và các plugin của upstream.
-- Chưa có project Android, Gradle wrapper hay APK trong fork tại thời điểm dựng tài liệu.
-- Các file mới trong đợt này là hướng dẫn và quy tắc phát triển, không phải triển khai app Android.
-- Có `adb` trên laptop nhưng chưa có thiết bị kết nối lúc kiểm tra. Xiaomi là hãng đã xác nhận; model, Android/HyperOS/MIUI và cấu hình máy chưa xác nhận.
+- Nhánh android là project native Kotlin/Compose ở root; code/build Electron đã bỏ.
+- Có app, core:domain, core:data, core:playback và task kiểm chiều phụ thuộc.
+- Có LRC parser và VolumeCurve Kotlin cùng test; service Media3 đã nối UI qua contract PlaybackController.
+- Có tìm kiếm/phân trang YouTube Music guest, artwork, chọn bài, mini player/Now Playing, play/pause/seek và adapter audio NewPipe. Metadata và audio thật đã được kiểm bằng probe JVM; kiểm Android ghi riêng trong nhật ký.
+- Chưa có tài khoản, Home/library/playlist, queue/phục hồi, lyrics provider hoặc download. Chưa coi app là đầy đủ tính năng.
+- Chủ dự án cho phép dùng extractor GPL và phát hành app kết hợp theo GPL-3.0-or-later; giữ notices MIT của phần kế thừa, xem [NOTICE.md](NOTICE.md).
+- Xiaomi đã xác nhận; model và Android/HyperOS/MIUI chưa xác nhận, chưa kiểm máy thật.
 
 ## Hướng triển khai
 
-Định hướng kỹ thuật ban đầu: Android native bằng Kotlin + Jetpack Compose, Clean Architecture; Media3 cho adapter phát nội dung mà nguồn tích hợp thực sự cung cấp và hỗ trợ. Đây là phương án dự kiến, cần chứng minh đường đăng nhập/lấy dữ liệu/phát nhạc trước khi nhân rộng. Quyết định và điều kiện đổi phương án nằm trong [kiến trúc](docs/ARCHITECTURE.md).
+Nền tảng hiện dùng Kotlin + Jetpack Compose, Clean Architecture và Media3. Guest search dùng adapter HTTP riêng, stream dùng NewPipeExtractor. Account/session là đợt sau, chưa được chứng minh. Cấu trúc thực tế ở [kiến trúc](docs/ARCHITECTURE.md).
 
 Không giả định SDK/API công khai cung cấp đủ dữ liệu, quyền truy cập hay stream của YouTube Music. Spike phải kiểm chứng khả năng truy cập thực tế; giao diện mock không chứng minh tích hợp nguồn nhạc. Giữ lớp truy cập nguồn riêng để thay implementation khi upstream hoặc dịch vụ thay đổi.
 
@@ -38,7 +41,7 @@ Không giả định SDK/API công khai cung cấp đủ dữ liệu, quyền tr
 | Kích thước | Thiết kế cho cửa sổ phone/tablet; kiểm thử theo kích thước khả dụng |
 | Model, RAM, ABI | Chưa xác nhận |
 | Android, HyperOS/MIUI | Chưa xác nhận |
-| minSdk, targetSdk | Chưa chốt; chọn khi tạo Android project dựa trên máy và công cụ hiện hành |
+| minSdk, targetSdk | Mặc định phát triển: minSdk 26, compile/targetSdk 36; xác minh model Xiaomi trước phân phối |
 | Phân phối | Trước mắt phục vụ bản dùng cá nhân; chưa quyết định Play Store hay cơ chế update |
 
 ## Thứ tự triển khai

@@ -1,17 +1,24 @@
-node_modules
-/dist
-/pack
-.vscode/settings.json
-.idea
+# Android / Gradle
+.gradle/
+.kotlin/
+**/build/
+local.properties
+.idea/
+*.iml
+captures/
+.externalNativeBuild/
+.cxx/
 
-.pnp.*
-.pnpm-store
-.yarn/*
-!.yarn/patches
-!.yarn/plugins
-!.yarn/releases
-!.yarn/sdks
-!.yarn/versions
-.vite-inspect
+# Signing and private runtime configuration
+*.jks
+*.keystore
+keystore.properties
+.env
+.env.*
+!.env.example
+google-services.json
 
+# Local tooling / QA
 .DS_Store
+Thumbs.db
+qa-results/

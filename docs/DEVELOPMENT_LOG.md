@@ -2,6 +2,44 @@
 
 Mục mới nhất ở trên. Mỗi mục ngắn, đủ truy lại quyết định và kiểm chứng; mô tả hiện hành vẫn nằm trong tài liệu chuyên đề.
 
+## 16/12/2026 — Triển khai P0 guest và luồng search/player P1
+
+- Chủ dự án cho phép dùng extractor GPL và phát hành app theo GPL phù hợp. Chọn NewPipeExtractor v0.27.1; app kết hợp GPL-3.0-or-later, giữ nguyên MIT gốc ở LICENSES/Pear-Desktop-MIT.txt và ghi NOTICE.md. Không chép implementation từ các client tham khảo.
+- BASE-01/DOM-01/DATA-01 phần guest: thêm MusicCatalog, SearchCursor/Page, lỗi nguồn và PlaybackController/Snapshot vào domain; data có guest bootstrap/search/continuation OkHttp và NewPipe resolver. Không đưa cookie, signed URL hay DTO Media3 vào domain/UI. Account chưa triển khai.
+- PLAY-01/02, UI-01/02: nối nguồn qua resolver bridge ở composition root, giữ một ExoPlayer/MediaSessionService; thêm MediaController adapter, search ViewModel, loading/empty/error/retry, mini player/Now Playing, artwork và seek. Debounce 350ms, hủy/cô lập query cũ, phân trang chống trùng và retry giữ kết quả. Bố cục hai pane từ 840dp, giảm artwork khi chiều cao thấp. Chưa có queue/persistence.
+- Stream cache tối đa 5 phút, refresh trước expiry 60 giây, giới hạn 32 bài; URL/headers được che khi chuyển thành chuỗi. Bật NIO desugaring và cấu hình R8 Rhino theo extractor.
+- Probe JVM sau thay đổi resolver: 23 bài trang đầu, 20 bài continuation; NewPipe giải được audio WebM 160 kbps, đọc range HTTP 206 với 1.024 byte audio. Chỉ request đọc ở chế độ guest, không dùng tài khoản/cookie. Probe là task opt-in, không chạy trong CI.
+- Kiểm tự động: 26 test đạt (5 VolumeCurve, 6 LRC, 7 source HTTP, 5 stream cache/expiry, 3 SearchViewModel); verifyArchitecture, lintDebug và assembleDebug đạt. Lint có 0 lỗi, 18 cảnh báo về phiên bản tool/dependency/SDK và qualifier icon; không tắt cảnh báo. CI đã thêm app:testDebugUnitTest nhưng chưa chạy GitHub workflow.
+- QA-01 cơ bản đạt trên AVD riêng Pear_API35, Android 15/API 35 x86_64, profile Pixel 7/WHPX: tìm bài thật, giải audio và Media3 PLAYING với tiến trình tăng; pause/seek khoảng phút 33, tiếp tục khi Home/khóa màn hình, foreground media service và notification. Đã kiểm nút media ở notification, media commands, mở app từ notification và rotation giữ bài/query. Phiên mở bằng ADB trước đó sinh Activity mới khi chạm notification; bổ sung CLEAR_TOP/SINGLE_TOP. Bản cuối khởi chạy qua MAIN/LAUNCHER và chạm notification giữ cùng Activity/task, query vẫn `lofi hip hop`.
+- Đã xem một/hai pane, dọc/ngang, cửa sổ 1280×800dp, Việt/Anh, light/dark và font 130%; ảnh cục bộ ở qa-results/p1 (gitignored). Crash buffer trống trong ca kiểm. Build/lint đã chạy lại sau sửa notification và đạt. Emulator dùng no-audio nên không khẳng định đã nghe/đánh giá chất lượng loa; AVD đã được tắt sau kiểm.
+- Chưa kiểm Xiaomi thật, account, lỗi/expiry stream ngoài thực tế, queue/process death, audio focus/route/Bluetooth, TalkBack/split-screen, API 26 hoặc release/R8 runtime. Đây là bản đầu P0/P1, chưa hoàn thành app đầy đủ hoặc đóng mọi tiêu chí độ tin cậy.
+- Giữ các thay đổi dọn desktop đã stage trước đó; chưa commit/push/phát hành.
+
+## 16/12/2026 — Lập kế hoạch thực thi Android
+
+- Tạo IMPLEMENTATION_PLAN.md từ hiện trạng code và nghiên cứu: P0 nguồn/contract, P1 luồng nghe thật, P2 queue/persistence, P3 account/library/lyrics, P4 plugin/offline, P5 Xiaomi/release.
+- Mỗi đợt có ticket, module/path dự kiến, dependency và điều kiện nghiệm thu. Đợt code đầu: BASE-01, SRC-01, DOM-01, DATA-01.
+- Giữ bốn module, domain thuần JVM và một playback owner; ghi rõ việc core:data cần thay cấu hình khi thêm Room/DataStore Android.
+- Đây là kế hoạch, chưa chọn provider cụ thể hoặc triển khai source/auth/UI mới. Chỉ sửa tài liệu, không chạy lại build app; kiểm link và diff cho phần tài liệu.
+
+## 16/12/2026 — Nghiên cứu hướng phát triển từ desktop và mobile
+
+- Khảo sát source desktop bằng Git tại baseline 5ef196ff050c, đối chiếu tài liệu YouTube Music, Android/Media3 và các client tham khảo; báo cáo tại RESEARCH_DESKTOP_ANDROID.md.
+- Kết luận: desktop phụ thuộc website/DOM/IPC; native cần adapter nguồn, session và stream riêng. Giữ 4 module, ưu tiên chứng minh nguồn rồi xây lát cắt search → playback trước khi mở rộng tính năng.
+- Sửa kiểm kê: importer hỗ trợ cả folder-index và file plugin độc lập; tổng 41 entry, không phải chỉ 40 thư mục. Bổ sung audio-compressor vào bảng parity và sửa số hiện hành trong README; các mục lịch sử bên dưới giữ kết quả lúc đó.
+- Phạm vi: nghiên cứu tĩnh và web, không đổi mã app, không khẳng định stream/login đã chạy trên Android hoặc Xiaomi. Đề xuất chưa phải quyết định tích hợp một provider cụ thể.
+
+## 16/12/2026 — Dọn Android thuần và dựng nền native
+
+- Yêu cầu: bỏ phần không liên quan Android, giữ phạm vi tính năng và Clean Architecture.
+- Mốc trước dọn: c205d61a; backup/android-before-native-c205d61a. Working tree sạch trước thao tác.
+- Bỏ 412 file desktop: Electron/TypeScript, Node/pnpm/Vite, assets hệ điều hành, website, tests/tools và workflow desktop. Giữ license và danh mục 40 tính năng/plugin.
+- Tạo app/domain/data/playback ở root, Gradle wrapper chính thức, architecture check và CI Android. Chuyển LRC parser và VolumeCurve sang Kotlin với test hành vi.
+- Đổi nhận upstream thành fetch/review/port; source tham khảo qua commit cố định và Git.
+- Kiểm chứng: architecture check, 11 test JVM, lintDebug và assembleDebug đạt. Probe import Android vào domain bị chặn đúng lý do, sau khi xóa probe chốt đạt lại. Đã kiểm 89 link nội bộ, đủ 40 link plugin nguồn và 8 entrypoint skill. Lượt build cuối: lint 0 lỗi, 9 cảnh báo về nâng phiên bản công cụ/thư viện/SDK và resource qualifier v26 của adaptive icon; không tắt cảnh báo để che kết quả. APK debug đã tạo, chưa cài lên máy.
+- Giới hạn: chưa có YouTube Music source, đăng nhập hoặc luồng phát từ UI; chưa kiểm Xiaomi. Không coi skeleton/service là app đầy đủ.
+- Chưa commit/push/phát hành.
+
 ## 16/12/2026 — Tách nhánh android và bổ sung chuẩn CLAUDE.md
 
 - Yêu cầu: tạo nhánh `android` từ `master` của fork, giữ bộ tài liệu hiện có và thêm nguyên văn bốn nhóm hướng dẫn hành vi do chủ dự án cung cấp.

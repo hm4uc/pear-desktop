@@ -1,16 +1,16 @@
 ---
 name: pear-upstream-sync
-description: Nhận cập nhật upstream/master của pear-devs vào nhánh android của fork hm4uc, xử lý conflict và theo dõi phần cần port mà không viết lại lịch sử.
+description: Review cập nhật pear-devs và port chọn lọc hành vi sang Kotlin trên nhánh android thuần, giữ mốc nguồn và kiểm chứng từng tính năng.
 ---
 
-# Đồng bộ fork phát triển riêng
+# Nhận cải tiến upstream
 
-Nguồn thao tác chuẩn: [QUY_TRINH_PHAT_TRIEN.md](../../../docs/QUY_TRINH_PHAT_TRIEN.md), đặc biệt phần 3–7. Fork này phát triển Android trên nhánh `android`, tạo từ `master`; merge `upstream/master` trực tiếp vào `android` khi cần. Không tự tạo PR sang repo gốc.
+Đọc [UPSTREAM.md](../../../docs/UPSTREAM.md) và [quy trình](../../../docs/QUY_TRINH_PHAT_TRIEN.md). Nhánh Android đã bỏ Electron, cần port hành vi thay vì đồng bộ nguyên cây desktop.
 
-1. Xác minh repo, nhánh, working tree, origin và upstream. Có thay đổi chưa lưu thì giữ nguyên và hoàn tất phần được phép trước; không stash/reset tự động.
-2. Fetch upstream, xem commit/diff và các dependency liên quan. Đánh giá ảnh hưởng desktop, Android, cấu hình build/release và tài liệu hướng dẫn.
-3. Khi việc merge được yêu cầu, giữ mốc backup rồi merge có điểm review trước commit như tài liệu. Giải quyết conflict theo hành vi hai phía, bảo toàn tùy biến Android và lựa chọn của chủ dự án.
-4. Chạy kiểm tra phù hợp. Merge chưa commit có thể abort nếu cần; merge đã push thì sửa/revert bằng commit sau khi xác định lịch sử, không force push.
-5. Với Android native, so thay đổi nguồn TypeScript với [bảng parity](../../../docs/FEATURE_PARITY.md), port và kiểm chứng riêng; ghi commit nguồn và phần còn lệch trong nhật ký.
+1. Xác minh repo/nhánh/remote/working tree và mốc đã review. Fetch để đọc thay đổi; giữ nguyên công việc chưa lưu.
+2. So commit/diff giữa mốc nguồn và upstream/master; xác định tính năng, thuật toán, format/provider và contract bị đổi.
+3. Khi được yêu cầu port, sửa module Kotlin phù hợp, giữ attribution và ghi khác biệt. Không merge/cherry-pick source Electron hoặc restore src/assets/package.json vào Android.
+4. Chạy architecture check và test hành vi; cập nhật [parity](../../../docs/FEATURE_PARITY.md), mốc review và phần còn lệch trong nhật ký.
+5. Chỉ commit/push/phát hành theo yêu cầu hiện hành; không tạo PR về upstream mặc định.
 
-Phạm vi quyền lấy từ yêu cầu hiện hành: không hiểu “xem có cập nhật” thành quyền merge/push/phát hành. Skill mô tả quy trình, không tự mở rộng phạm vi. Hoàn tất khi báo được đã fetch/merge/port/kiểm/push đến bước nào và còn lệch gì.
+Hoàn tất khi báo được đã review/port/kiểm phần nào, commit nguồn nào và còn lệch gì. Mốc review không phải chứng nhận mọi feature đã port.

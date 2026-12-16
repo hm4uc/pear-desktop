@@ -1,6 +1,9 @@
 ---
 paths:
-  - "android/**"
+  - "app/**"
+  - "core/**"
+  - "**/*.gradle.kts"
+  - "gradle/**"
 ---
 
 # Khi sửa Android
