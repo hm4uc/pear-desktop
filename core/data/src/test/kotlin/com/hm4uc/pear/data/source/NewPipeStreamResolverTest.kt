@@ -7,6 +7,18 @@ import org.junit.Test
 
 class NewPipeStreamResolverTest {
   @Test
+  fun `retry after a rejected stream bypasses the cached URL`() {
+    var calls = 0
+    val resolver = NewPipeStreamResolver({ 1_000L }) {
+      calls++
+      audio("https://example.com/audio?attempt=$calls", 120_000)
+    }
+    resolver.resolveBlocking("abcdefghijk")
+    resolver.invalidate("abcdefghijk")
+    assertEquals("https://example.com/audio?attempt=2", resolver.resolveBlocking("abcdefghijk").uri)
+  }
+
+  @Test
   fun `reuse temporary stream then resolve again before source expiry`() {
     var now = 1_000_000L
     var calls = 0

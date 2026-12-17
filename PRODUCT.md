@@ -6,15 +6,16 @@ Chủ dự án phát triển fork `hm4uc/pear-desktop` thành app nhạc Android
 
 "Đầy đủ tính năng" là mục tiêu phát triển: mọi khả năng có ý nghĩa trên Android phải có trong [bảng đối chiếu](docs/FEATURE_PARITY.md), có trạng thái và kiểm chứng. Các chức năng dành riêng cho desktop cần phương án Android tương ứng hoặc ghi rõ giới hạn; không âm thầm coi chúng là hoàn thành.
 
-## Hiện trạng ngày 16/12/2026
+## Hiện trạng ngày 17/12/2026
 
 - Nhánh android là project native Kotlin/Compose ở root; code/build Electron đã bỏ.
 - Có app, core:domain, core:data, core:playback và task kiểm chiều phụ thuộc.
 - Có LRC parser và VolumeCurve Kotlin cùng test; service Media3 đã nối UI qua contract PlaybackController.
 - Có tìm kiếm/phân trang YouTube Music guest, artwork, chọn bài, mini player/Now Playing, play/pause/seek và adapter audio NewPipe. Metadata và audio thật đã được kiểm bằng probe JVM; kiểm Android ghi riêng trong nhật ký.
-- Chưa có tài khoản, Home/library/playlist, queue/phục hồi, lyrics provider hoặc download. Chưa coi app là đầy đủ tính năng.
+- Đã triển khai queue có định danh từng mục, shuffle/repeat, lưu/phục hồi tạm dừng, thư viện yêu thích/lịch sử/playlist cục bộ, settings DataStore, lời LRCLIB, tốc độ/âm lượng/bỏ lặng/hẹn giờ và tải offline Media3. Mức kiểm từng phần xem nhật ký; đây chưa phải toàn bộ phạm vi.
+- Chưa có account/sync Google, Home/album/nghệ sĩ đầy đủ hoặc toàn bộ plugin nâng cao. Không coi thư viện cục bộ là cập nhật tài khoản Google.
 - Chủ dự án cho phép dùng extractor GPL và phát hành app kết hợp theo GPL-3.0-or-later; giữ notices MIT của phần kế thừa, xem [NOTICE.md](NOTICE.md).
-- Xiaomi đã xác nhận; model và Android/HyperOS/MIUI chưa xác nhận, chưa kiểm máy thật.
+- Thiết bị đã xác nhận: Redmi Note 11S. Android/HyperOS/MIUI và máy thật kết nối ADB chưa xác nhận. Dải hỗ trợ vẫn là Android 8.0/API 26 trở lên, không khóa layout theo riêng model này.
 
 ## Hướng triển khai
 
@@ -39,7 +40,8 @@ Không giả định SDK/API công khai cung cấp đủ dữ liệu, quyền tr
 | Hãng ưu tiên | Xiaomi |
 | Hướng màn hình | Dọc và ngang |
 | Kích thước | Thiết kế cho cửa sổ phone/tablet; kiểm thử theo kích thước khả dụng |
-| Model, RAM, ABI | Chưa xác nhận |
+| Model | Redmi Note 11S (chủ dự án xác nhận ngày 17/12/2026) |
+| RAM, ABI trên máy dùng thực tế | Chưa đọc từ thiết bị |
 | Android, HyperOS/MIUI | Chưa xác nhận |
 | minSdk, targetSdk | Mặc định phát triển: minSdk 26, compile/targetSdk 36; xác minh model Xiaomi trước phân phối |
 | Phân phối | Trước mắt phục vụ bản dùng cá nhân; chưa quyết định Play Store hay cơ chế update |

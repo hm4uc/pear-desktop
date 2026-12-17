@@ -2,6 +2,7 @@ package com.hm4uc.pear.data.source
 
 import java.io.IOException
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
@@ -35,6 +36,9 @@ class NewPipeStreamResolver internal constructor(
   constructor() : this(System::currentTimeMillis, ::extractAudio)
 
   private val cached = LinkedHashMap<String, ResolvedAudio>()
+  private val invalidated = ConcurrentHashMap.newKeySet<String>()
+
+  fun invalidate(videoId: String) { invalidated.add(videoId) }
 
   suspend fun resolve(videoId: String): ResolvedAudio = withContext(Dispatchers.IO) {
     resolveBlocking(videoId)
@@ -43,6 +47,7 @@ class NewPipeStreamResolver internal constructor(
   fun resolveBlocking(videoId: String): ResolvedAudio {
     require(VIDEO_ID.matches(videoId)) { "Invalid YouTube track identifier." }
     synchronized(EXTRACTION_LOCK) {
+      if (invalidated.remove(videoId)) cached.remove(videoId)
       cached[videoId]?.takeIf { it.expiresAtMs > clock() + REFRESH_MARGIN_MS }?.let { return it }
       val audio = extract(videoId)
       val now = clock()

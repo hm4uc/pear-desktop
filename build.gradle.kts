@@ -5,6 +5,7 @@ plugins {
   alias(libs.plugins.android.library) apply false
   alias(libs.plugins.kotlin.jvm) apply false
   alias(libs.plugins.kotlin.compose) apply false
+  alias(libs.plugins.ksp) apply false
 }
 
 val verifyArchitecture by tasks.registering {
@@ -13,10 +14,11 @@ val verifyArchitecture by tasks.registering {
   doLast {
     val allowed = mapOf(
       ":core" to emptySet(),
-      ":app" to setOf(":core:domain", ":core:data", ":core:playback"),
+      ":app" to setOf(":core:domain", ":core:data", ":core:playback", ":core:storage"),
       ":core:domain" to emptySet(),
       ":core:data" to setOf(":core:domain"),
       ":core:playback" to setOf(":core:domain"),
+      ":core:storage" to setOf(":core:domain"),
     )
     subprojects.forEach { module ->
       check(module.path in allowed) { "Declare the architecture policy for ${module.path}." }
@@ -29,13 +31,13 @@ val verifyArchitecture by tasks.registering {
     }
     val domain = project(":core:domain")
     check(!domain.plugins.hasPlugin("com.android.library")) { "Domain must remain Kotlin/JVM." }
-    val forbiddenDomain = Regex("""^import\s+(android\.|androidx\.|com\.hm4uc\.pear\.(data|playback|app)\.)""")
+    val forbiddenDomain = Regex("""^import\s+(android\.|androidx\.|com\.hm4uc\.pear\.(data|storage|playback|app)\.)""")
     fileTree("core/domain/src").matching { include("**/*.kt") }.forEach { source ->
       check(source.readLines().none { forbiddenDomain.containsMatchIn(it) }) {
         "Framework or adapter import in domain: ${source.relativeTo(rootDir)}"
       }
     }
-    val forbiddenUi = Regex("""^import\s+(com\.hm4uc\.pear\.(data|playback)\.|androidx\.media3\.)""")
+    val forbiddenUi = Regex("""^import\s+(com\.hm4uc\.pear\.(data|storage|playback)\.|androidx\.media3\.)""")
     fileTree("app/src/main/kotlin/com/hm4uc/pear/app/feature").matching { include("**/*.kt") }.forEach { source ->
       check(source.readLines().none { forbiddenUi.containsMatchIn(it) }) {
         "Presentation must use domain contracts: ${source.relativeTo(rootDir)}"

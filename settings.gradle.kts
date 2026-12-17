@@ -23,3 +23,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "PearMusic"
 include(":app", ":core:domain", ":core:data", ":core:playback")
+include(":core:storage")

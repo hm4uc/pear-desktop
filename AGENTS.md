@@ -21,7 +21,7 @@ Mục lục: [docs/README.md](docs/README.md). Hiện trạng và kiến trúc d
 
 - Tái sử dụng code hoặc thuật toán phù hợp; khảo sát cách sản phẩm khác giải quyết khi thiết kế lớn. Kiểm tra license trước khi chuyển mã, giữ attribution và notices.
 - Giải quyết nguyên nhân gốc, thay đổi vừa đủ. Dùng cấu trúc sẵn có; thêm module hoặc abstraction khi có trách nhiệm rõ, không tạo lớp chỉ chuyển tiếp lời gọi.
-- Project Gradle ở root có `app`, `core:domain`, `core:data`, `core:playback`; chạy `verifyArchitecture` khi đổi dependency/source. Clean Architecture là hướng phụ thuộc thực tế: domain độc lập framework; UI và adapter hướng vào domain; điểm lắp ghép nằm ở app. Không chỉ đổi tên thư mục thành `domain/data/presentation`.
+- Project Gradle ở root có `app`, `core:domain`, `core:data`, `core:playback`, `core:storage`; chạy `verifyArchitecture` khi đổi dependency/source. Clean Architecture là hướng phụ thuộc thực tế: domain độc lập framework; UI và adapter hướng vào domain; điểm lắp ghép nằm ở app. Không chỉ đổi tên thư mục thành `domain/data/presentation`.
 - Logic hàng đợi, phiên phát và quy tắc nghiệp vụ có một nơi sở hữu. UI, notification và Bluetooth sử dụng cùng nguồn trạng thái.
 - Kotlin dùng định danh tiếng Anh. Tài liệu và trao đổi bằng tiếng Việt; UI dùng resource dịch, có tiếng Việt/English. Theo style hiện có trong mỗi ngôn ngữ.
 - Điều tra lỗi bằng ca tái hiện, log và trạng thái thật. Kiểm chứng đường lỗi liên quan: mất mạng, hết phiên, bấm nhanh, hủy tác vụ, xoay máy, dữ liệu rỗng.

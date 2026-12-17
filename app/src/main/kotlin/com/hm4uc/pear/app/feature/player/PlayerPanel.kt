@@ -2,10 +2,12 @@ package com.hm4uc.pear.app.feature.player
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
@@ -20,6 +22,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -31,6 +36,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -48,6 +54,7 @@ import com.hm4uc.pear.app.R
 import com.hm4uc.pear.domain.playback.PlaybackController
 import com.hm4uc.pear.domain.playback.PlaybackSnapshot
 import com.hm4uc.pear.domain.playback.PlaybackStatus
+import com.hm4uc.pear.domain.playback.RepeatMode
 
 @Composable
 fun MiniPlayer(controller: PlaybackController, onExpand: () -> Unit) {
@@ -72,10 +79,14 @@ fun MiniPlayer(controller: PlaybackController, onExpand: () -> Unit) {
   }
 }
 
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
-fun PlayerPanel(controller: PlaybackController, modifier: Modifier = Modifier) {
+fun PlayerPanel(controller: PlaybackController, lyrics: LyricsViewModel, modifier: Modifier = Modifier) {
   val state by controller.state.collectAsStateWithLifecycle()
   val track = state.track
+  var queueOpen by rememberSaveable { mutableStateOf(false) }
+  var lyricsOpen by rememberSaveable { mutableStateOf(false) }
+  var audioOpen by rememberSaveable { mutableStateOf(false) }
   BoxWithConstraints(modifier) {
     val compact = maxHeight < 480.dp
     Column(
@@ -84,6 +95,7 @@ fun PlayerPanel(controller: PlaybackController, modifier: Modifier = Modifier) {
       verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
       Text(stringResource(R.string.now_playing), style = MaterialTheme.typography.titleMedium)
+      if (state.persistenceError) Text(stringResource(R.string.session_storage_error), color = MaterialTheme.colorScheme.error)
       if (track == null) {
         Text(stringResource(R.string.player_empty), style = MaterialTheme.typography.bodyLarge)
         return@Column
@@ -99,7 +111,7 @@ fun PlayerPanel(controller: PlaybackController, modifier: Modifier = Modifier) {
       }
       Text(track.title, style = MaterialTheme.typography.headlineSmall)
       Text(track.artist, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-      var scrubbing by remember(track.id) { mutableStateOf<Float?>(null) }
+      var scrubbing by remember(state.currentEntryId) { mutableStateOf<Float?>(null) }
       val duration = state.durationMs.coerceAtLeast(1).toFloat()
       val seekLabel = stringResource(R.string.seek)
       Column(Modifier.fillMaxWidth()) {
@@ -124,11 +136,50 @@ fun PlayerPanel(controller: PlaybackController, modifier: Modifier = Modifier) {
       }
       if (state.status == PlaybackStatus.ERROR) {
         Text(stringResource(R.string.playback_failed), color = MaterialTheme.colorScheme.error)
-        TextButton(onClick = { controller.play(track) }) { Text(stringResource(R.string.retry)) }
+        TextButton(onClick = controller::retry) { Text(stringResource(R.string.retry)) }
       } else {
-        PlayButton(state, controller, large = true)
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+          IconButton(onClick = controller::previous, enabled = state.canGoPrevious) { Icon(painterResource(R.drawable.ic_skip_previous), stringResource(R.string.previous_song)) }
+          PlayButton(state, controller, large = true)
+          IconButton(onClick = controller::next, enabled = state.canGoNext) { Icon(painterResource(R.drawable.ic_skip_next), stringResource(R.string.next_song)) }
+        }
+      }
+      FlowRow(horizontalArrangement = Arrangement.Center, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        IconButton(onClick = { controller.setShuffle(!state.shuffle) }) {
+          Icon(painterResource(R.drawable.ic_shuffle), stringResource(if (state.shuffle) R.string.shuffle_on else R.string.shuffle_off),
+            tint = if (state.shuffle) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        TextButton(onClick = { controller.setRepeatMode(when (state.repeatMode) {
+          RepeatMode.OFF -> RepeatMode.ALL
+          RepeatMode.ALL -> RepeatMode.ONE
+          RepeatMode.ONE -> RepeatMode.OFF
+        }) }) {
+          Text(stringResource(when (state.repeatMode) {
+            RepeatMode.OFF -> R.string.repeat_off
+            RepeatMode.ALL -> R.string.repeat_all
+            RepeatMode.ONE -> R.string.repeat_one
+          }))
+        }
+        TextButton(onClick = { queueOpen = true }) { Text(stringResource(R.string.queue_count, state.queue.size)) }
+        TextButton(onClick = { lyricsOpen = true }) { Text(stringResource(R.string.lyrics)) }
+        TextButton(onClick = { audioOpen = true }) { Text(stringResource(R.string.audio_settings)) }
       }
       Spacer(Modifier.size(8.dp))
+    }
+  }
+  if (queueOpen) {
+    ModalBottomSheet(onDismissRequest = { queueOpen = false }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+      QueuePanel(controller, Modifier.fillMaxWidth().fillMaxHeight(0.85f))
+    }
+  }
+  if (lyricsOpen) {
+    ModalBottomSheet(onDismissRequest = { lyricsOpen = false }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+      LyricsPanel(controller, lyrics, Modifier.fillMaxWidth().fillMaxHeight(0.9f))
+    }
+  }
+  if (audioOpen) {
+    ModalBottomSheet(onDismissRequest = { audioOpen = false }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+      AudioSettingsPanel(controller, Modifier.fillMaxWidth().fillMaxHeight(0.85f))
     }
   }
 }
@@ -140,9 +191,8 @@ private fun PlayButton(state: PlaybackSnapshot, controller: PlaybackController, 
     state.playWhenReady -> R.string.pause
     else -> R.string.play
   })
-  val track = state.track
   val action = {
-    if (state.status == PlaybackStatus.ERROR && track != null) controller.play(track)
+    if (state.status == PlaybackStatus.ERROR) controller.retry()
     else if (state.playWhenReady) controller.pause() else controller.resume()
   }
   val icon: @Composable () -> Unit = {

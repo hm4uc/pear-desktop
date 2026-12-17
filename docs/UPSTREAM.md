@@ -11,7 +11,7 @@
 
 | Android | Nguồn tại baseline | Khác biệt có chủ đích |
 | --- | --- | --- |
-| core/domain/.../VolumeCurve.kt | [exponential-volume](https://github.com/pear-devs/pear-desktop/blob/5ef196ff050c/src/plugins/exponential-volume/index.ts) | Chỉ giữ lũy thừa ba/inverse, bỏ DOM patch; chưa nối player/UI |
+| core/domain/.../VolumeCurve.kt | [exponential-volume](https://github.com/pear-devs/pear-desktop/blob/5ef196ff050c/src/plugins/exponential-volume/index.ts) | Giữ lũy thừa ba/inverse, bỏ DOM patch; Media3 controller áp dụng một lần cho volume app, có slider 1% |
 | core/data/.../LrcLyricsParser.kt | [LRC parser](https://github.com/pear-devs/pear-desktop/blob/5ef196ff050c/src/plugins/synced-lyrics/parsers/lrc.ts) | Duration cuối null thay Infinity; giữ Unicode/dấu câu karaoke; offset cho cả words/duration; timestamp có thể không fraction |
 
 Chưa port toàn bộ plugin/provider/UI. Giữ [license MIT gốc](../LICENSES/Pear-Desktop-MIT.txt) và attribution trong source. App kết hợp hiện dùng GPL-3.0-or-later, xem [NOTICE.md](../NOTICE.md).

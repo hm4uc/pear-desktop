@@ -1,0 +1,4 @@
+<resources>
+  <string name="download_channel_name">Music downloads</string>
+  <string name="download_progress">%1$d active downloads</string>
+</resources>

@@ -6,26 +6,29 @@ Project Gradle ở root nhánh `android`; không còn Electron/Node/Vite/website
 
 | Module | Phần đã có | Phụ thuộc nội bộ |
 | --- | --- | --- |
-| app | Composition root PearApplication, Activity, SearchViewModel, Compose search/player, theme | domain, data, playback |
-| core:domain | Kotlin/JVM: Track, MusicCatalog/SearchPage, lỗi nguồn, PlaybackController/Snapshot, lyrics, VolumeCurve | Không module khác |
-| core:data | Kotlin/JVM: YouTubeMusicSource, NewPipeStreamResolver, LrcLyricsParser | domain |
-| core:playback | Android library: PlaybackSessionService, Media3PlaybackController, resolver bridge và MediaItem mapper | domain |
+| app | Composition root, AppCompatActivity/Compose, ViewModel và UI search/library/downloads/settings/player | domain, data, storage, playback |
+| core:domain | Kotlin/JVM: catalog, playback/session, library, settings, downloads, lyrics và VolumeCurve | Không module khác |
+| core:data | Kotlin/JVM: YouTubeMusicSource, NewPipeStreamResolver, LrcLyricsParser và LrcLibLyricsProvider | domain |
+| core:storage | Android library: Room, schema/migrations và DataStore | domain |
+| core:playback | Android library: MediaSessionService/controller, DownloadService/manager, cache và resolver bridge | domain |
 
-Data dùng OkHttp, kotlinx.serialization và NewPipeExtractor, vẫn là JVM; chưa có database hoặc token store. Domain dùng Coroutines/Flow thuần JVM. Chỉ tách thêm module/interface/use case khi có trách nhiệm thật, không dựng lớp chuyển tiếp getter. Khi thêm Room/DataStore Android phải chủ động đổi cấu hình data hoặc tách platform adapter nếu có nhu cầu độc lập.
+Data dùng OkHttp, kotlinx.serialization và NewPipeExtractor, vẫn là JVM. Storage là platform adapter riêng vì Room/DataStore cần Android; dùng một instance database ở composition root. Domain dùng Coroutines/Flow thuần JVM. Chưa có token store hay account adapter. Không thêm module chỉ để chuyển tiếp getter.
 
 ```mermaid
 flowchart TD
   App[App: composition root] --> UI[Presentation: Compose]
   App --> Data[Data: parser và source adapters]
   App --> Playback[Playback: Android + Media3]
+  App --> Storage[Storage: Room + DataStore]
   UI --> Domain[Domain: models, policies, ports]
   Data --> Domain
   Playback --> Domain
+  Storage --> Domain
 ```
 
 Domain không biết Android, Compose, Media3, HTTP DTO, database hay app. Contract nghiệp vụ đặt ở domain; implementation ở ngoài. Track chỉ chứa định danh/metadata, không chứa URL audio tạm, headers hoặc secrets. SearchCursor gắn query/source, che token khi chuyển thành chuỗi. LyricsParser trả model domain.
 
-UI ở `app/.../feature/` dùng domain/UI state, không import data/playback/Media3. PearApplication là điểm tạo implementation. SearchViewModel debounce 350ms, hủy task cũ và dùng generation để kết quả muộn không ghi đè query mới; phân trang giữ dữ liệu khi lỗi, chống trùng ID và không trộn query.
+UI ở `app/.../feature/` dùng domain/UI state, không import data/storage/playback/Media3. PearApplication là điểm tạo implementation. SearchViewModel debounce 350ms, hủy task cũ và dùng generation để kết quả muộn không ghi đè query mới; phân trang giữ dữ liệu khi lỗi, chống trùng ID và không trộn query.
 
 ## Chốt tự động
 
@@ -42,15 +45,23 @@ Nguồn và khác biệt ở [UPSTREAM.md](UPSTREAM.md). Có thuật toán chưa
 
 ## Playback và dữ liệu
 
-PlaybackSessionService sở hữu và giải phóng duy nhất ExoPlayer/MediaSession. Có audio focus, xử lý tháo tai nghe, kiểm controller nội bộ/trusted và khai foreground service media playback. Media3PlaybackController thực hiện contract domain, kết nối lười khi chọn bài và lấy state từ session. Chỉ poll tiến trình khi có subscriber UI; notification/Bluetooth điều khiển cùng session.
+PlaybackSessionService sở hữu và giải phóng duy nhất ExoPlayer/MediaSession và timeline. Mỗi lần xuất hiện của một bài có QueueEntryId riêng. Controller quan sát session, không giữ queue runtime khác; chờ onConnectAsync hoàn tất restore rồi mới gửi lệnh. Callback dùng AcceptedResultBuilder với commands rõ ràng, không bọc giá trị đánh dấu từ super.onConnect đã deprecated. Chỉ poll tiến trình khi có subscriber UI; notification/Bluetooth điều khiển cùng session.
 
 Session activity dùng launch intent của app, PendingIntent immutable và CLEAR_TOP/SINGLE_TOP để quay về Activity đang có. UI không tạo player mới khi mở từ notification. Hành vi đã kiểm trên emulator; không coi đó là kiểm persistence sau process death.
 
 MediaItem mang `pear://youtube-music/<trackId>`. ResolvingDataSource gọi PlaybackSourceResolver trên loader thread; PearApplication nối NewPipeStreamResolver của data vào bridge của playback. Hai adapter không phụ thuộc project lẫn nhau. URL/headers được giải ngay trước khi mở nguồn, cache ngắn tối đa 5 phút với khoảng đệm hết hạn 60 giây; không lưu vào metadata/database/log. NewPipe được khởi tạo và serialize extraction tại adapter vì có global state. App bật NIO core-library desugaring và có quy tắc R8 Rhino theo dependency.
 
-YouTubeMusicSource bootstrap context khách từ website, gọi search/filter bài hát và continuation; không nhúng cookie tài khoản. Timeout/cancellation và HTTP/parse errors ánh xạ sang lỗi domain. Nguồn này không phải API có cam kết ổn định; giữ fixture test và probe mạng riêng để phát hiện thay đổi. Guest metadata/phân trang/audio đã có bằng chứng; account, phục hồi sau lỗi stream, process death và Xiaomi chưa được xác minh. VolumeCurve chưa nối engine/UI.
+YouTubeMusicSource bootstrap context khách từ website, gọi search/filter bài hát và continuation; không nhúng cookie tài khoản. Timeout/cancellation và HTTP/parse errors ánh xạ sang lỗi domain. Nguồn này không phải API có cam kết ổn định; giữ fixture test và probe mạng riêng để phát hiện thay đổi. Guest metadata/phân trang/audio đã có bằng chứng; account và Xiaomi thật chưa được xác minh.
 
-Định nghĩa queue/shuffle/repeat/persistence bằng contract và test khi triển khai. Network/storage có cancellation, timeout và retry giới hạn; secrets không đi vào UI/domain/log. Debug và release cùng logic; debug tách appId.
+Session lưu metadata, thứ tự, vị trí, repeat/shuffle, tốc độ và âm lượng vào Room; không lưu play intent. Lưu theo sự kiện có debounce 400ms và checkpoint mỗi 5 giây khi đang phát. Storage chỉ thay các dòng queue nếu queue thay đổi. Restore không prepare/play cho đến thao tác của người dùng. Có migration 1→2 cho library và 2→3 cho audio settings, không destructive migration. Sleep timer dùng elapsed time trong service, không phục hồi timer hoặc tự phát sau khi process chết.
+
+Library cục bộ có favorite/history và playlist nhiều mục độc lập, dùng transaction cho thay đổi thứ tự/counter; chỉ record history khi player thật sự phát. Không giả lập Google sync. DataStore giữ theme/ngôn ngữ và tùy chọn Wi-Fi. AppCompatActivity/setApplicationLocales áp dụng ngôn ngữ cho cả Compose, popup và dialog; không chỉ thay LocalContext của màn chính.
+
+Media3Downloads cùng module playback sở hữu DownloadManager/DownloadService, index và SimpleCache không evict cho file tải. Streaming đọc cache tải theo sourceId:trackId nhưng không ghi streaming vào cache giữ lâu. Index lưu URI pear và metadata. StableUriDataSource ngăn CacheDataSource ghi URL HTTP đã ký vào redirect metadata. RefreshingDataSource chỉ thử một lần giải lại nguồn khi HTTP 403/410, sau đó báo lỗi về Media3/UI. Chỉ báo available offline khi index hoàn thành và bytes cache còn đủ. Pause dùng stop reason có lưu bền; remove khác với xóa favorite/playlist.
+
+LrcLibLyricsProvider là client đọc riêng, có User-Agent nhận diện, request tuần tự/throttle và tôn trọng Retry-After. So duration để tránh gắn nhầm bản thu, phân biệt synchronized/plain/instrumental/not found. Không xuất bản lyrics và không đóng gói lyrics lấy từ dịch vụ vào APK/source. ViewModel cô lập bài cũ; UI lấy thời gian từ cùng playback session. Probe chỉ log counts/availability.
+
+VolumeCurve được áp dụng đúng một lần khi chuyển mức volume UI sang amplitude; speed và skip silence đi qua cùng owner. Sleep/skip silence dùng custom SessionCommand, không gọi ExoPlayer từ feature UI. Network/storage có cancellation, timeout và retry giới hạn; secrets không đi vào UI/domain/log. Debug và release cùng logic; debug tách appId.
 
 ## Toolchain và nguồn cập nhật
 

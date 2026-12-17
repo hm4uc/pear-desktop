@@ -11,8 +11,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
 
 @Composable
-fun PearTheme(content: @Composable () -> Unit) {
-  val dark = isSystemInDarkTheme()
+fun PearTheme(dark: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) {
   val colors = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
     if (dark) dynamicDarkColorScheme(LocalContext.current) else dynamicLightColorScheme(LocalContext.current)
   } else {

@@ -1,6 +1,6 @@
 # Thiết kế giao diện Android
 
-Phạm vi: giao diện Android trong `app/`; nhánh này không còn mã Electron. Bối cảnh và thiết bị: [PRODUCT.md](PRODUCT.md). Hiện có search với loading/empty/error/retry/phân trang, mini player và Now Playing. Cửa sổ từ 840dp bố trí search và player cạnh nhau; cửa sổ hẹp mở player bằng sheet, chiều cao thấp giảm artwork. Chưa thêm tab Home/Library khi chưa có chức năng. Navigation rail/bottom navigation dưới đây là hướng cho đợt có nhiều màn.
+Phạm vi: giao diện Android trong `app/`; nhánh này không còn mã Electron. Bối cảnh và thiết bị: [PRODUCT.md](PRODUCT.md). Hiện có Tìm kiếm, Thư viện cục bộ, Tải xuống và Cài đặt; mini player, Now Playing, queue, lyrics và audio controls dùng cùng phiên phát. Navigation rail từ 600dp; từ 840dp bố trí nội dung và player cạnh nhau. Cửa sổ hẹp mở player bằng sheet, chiều cao thấp giảm artwork. Home/album/nghệ sĩ chưa triển khai.
 
 ## Ưu tiên trải nghiệm
 
@@ -12,7 +12,7 @@ Phạm vi: giao diện Android trong `app/`; nhánh này không còn mã Electro
 
 ## Shell và điều hướng
 
-| Không gian cửa sổ | Bố cục dự kiến |
+| Không gian cửa sổ | Bố cục |
 | --- | --- |
 | Hẹp | Bottom navigation, danh sách một pane, mini player nằm trên navigation; mở Now Playing toàn màn |
 | Rộng | Navigation rail; có thể bố trí danh sách và chi tiết/Now Playing cạnh nhau |
@@ -21,7 +21,7 @@ Phạm vi: giao diện Android trong `app/`; nhánh này không còn mã Electro
 
 Quyết định theo window size class và chiều cao thực tế, không theo tên hãng/model hay pixel vật lý. Dọc không đồng nghĩa luôn hẹp; ngang không đồng nghĩa luôn tablet. Xử lý system bars, cutout, bàn phím, gesture insets và display scaling.
 
-Xiaomi là thiết bị ưu tiên kiểm chứng; không khóa kích thước hoặc orientation cho một model chưa biết. Trình tự Back: đóng lớp phủ → quay lại màn trước; không tạo player thứ hai khi mở màn Now Playing.
+Redmi Note 11S là máy tham chiếu; không khóa kích thước hoặc orientation theo model. Trình tự Back: đóng lớp phủ → về Tìm kiếm từ tab khác → hành vi Back hệ thống; không tạo player thứ hai khi mở Now Playing. Khi font scale vượt 130%, navigation dùng icon có tên trợ năng để tránh nhãn bị tách giữa từ; chữ nội dung tiếp tục theo font hệ thống và cuộn được.
 
 ## Design system
 

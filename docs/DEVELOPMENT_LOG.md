@@ -2,6 +2,19 @@
 
 Mục mới nhất ở trên. Mỗi mục ngắn, đủ truy lại quyết định và kiểm chứng; mô tả hiện hành vẫn nằm trong tài liệu chuyên đề.
 
+## 17/12/2026 — Tiếp tục P2/P3/P4 và mở rộng kiểm tương thích (đang triển khai)
+
+- Chủ dự án yêu cầu tiếp tục đầy đủ tính năng, responsive và tương thích rộng; đã xác nhận Redmi Note 11S, chưa biết bản Android/MIUI/HyperOS đang dùng. Giữ minSdk 26, không hardcode model. Không tuyên bố mọi máy/mọi OS đã đạt.
+- Giữ contract queue đang sửa ở working tree khi bắt đầu. Media3 làm chủ timeline; thêm định danh từng lần xuất hiện, enqueue/select/remove/move/next/previous/shuffle/repeat, play queue và retry không làm mất queue. Room/DataStore vào adapter core:storage riêng, domain/data vẫn JVM; cập nhật architecture gate.
+- Có queue/session lưu bền, restore paused, library yêu thích/lịch sử/playlist cục bộ, settings, LRCLIB, audio speed/volume/skip silence/sleep và DownloadService/cache. Migration 1→2→3 giữ queue; không giả Google library/sync.
+- Lỗi đã tái hiện và sửa: command đến khi restore chưa hoàn tất; sau khi mở rộng callback Media3 deprecated, sentinel super.onConnect bị bọc lại làm mất player commands. Đổi sang onConnectAsync chờ restore và AcceptedResultBuilder đúng API; bỏ giao thức readiness thủ công thừa. Ca instrumentation queue/ordering/navigation/modes/audio/timer đạt trên API 35 sau sửa.
+- Lỗi ngôn ngữ: chỉ override LocalContext làm menu/dialog vẫn giữ tiếng cũ; chuyển AppCompatActivity/setApplicationLocales. Màn, menu và dialog English đã được xem sau đổi; DataStore reopen và migration có test thiết bị.
+- Kiểm nguồn lyrics thật: LRCLIB trả synchronized 60 dòng và plain lyrics cho recording probe; chỉ log số lượng. Unit tests phân biệt plain/instrumental/not found, sai duration, dữ liệu hỏng, cache và Retry-After.
+- API 35: cache contract test đạt, chứng minh cache chứa bytes nhưng không ghi signed redirect URI. Download bài thật 3.4 MB: pause ở 2.4 MB, force-stop/reopen vẫn paused, retry hoàn tất sau một lần nguồn trả HTTP 403. Đã thêm bounded source refresh cho 403/410, ca giả lập đang được chạy lại trước khi chốt.
+- Offline đã có bằng chứng: airplane mode + Wi-Fi/data tắt, connectivity không có default network; audio cached phát được, seek/restore tại 106.790 ms và tiếp tục PLAYING ở 111.600 ms sau cold restart. Restore ban đầu là paused, không tự phát. Ảnh cục bộ qa-results/p2/offline-player.png. Sau ca kiểm đã bật lại mạng emulator.
+- Đã tạo AVD API 26 và 36 từ image Google, đối chiếu SHA-1 metadata SDK; đang kiểm tiếp hai đầu dải. Workflow matrix API 26–36 chỉ workflow_dispatch đã chuẩn bị, chưa chạy GitHub workflow.
+- Còn mở: runtime dải API/large font/split screen, release/R8; account/remote browse/sync và các plugin nâng cao. Chưa kiểm Xiaomi thật, Bluetooth/route/focus hoặc chất lượng loa (emulator no-audio). Chưa commit/push/phát hành.
+
 ## 16/12/2026 — Triển khai P0 guest và luồng search/player P1
 
 - Chủ dự án cho phép dùng extractor GPL và phát hành app theo GPL phù hợp. Chọn NewPipeExtractor v0.27.1; app kết hợp GPL-3.0-or-later, giữ nguyên MIT gốc ở LICENSES/Pear-Desktop-MIT.txt và ghi NOTICE.md. Không chép implementation từ các client tham khảo.

@@ -1,6 +1,6 @@
 # Kế hoạch triển khai Pear Android
 
-Ngày lập và cập nhật: 16/12/2026. Nhánh làm việc: `android`. Đây là kế hoạch thực thi; trạng thái dưới đây cập nhật sau đợt P0/P1 đầu tiên, bằng chứng chi tiết ở [nhật ký](DEVELOPMENT_LOG.md).
+Ngày lập: 16/12/2026; cập nhật: 17/12/2026. Nhánh làm việc: `android`. Trạng thái bao gồm các phần P2/P3/P4 đã triển khai, bằng chứng chi tiết ở [nhật ký](DEVELOPMENT_LOG.md) và [kiểm thử](TESTING.md). Các tiêu chí máy thật và account vẫn còn mở.
 
 ## 1. Mục tiêu và điểm xuất phát
 
@@ -8,18 +8,20 @@ Mục tiêu: app nhạc Android dùng hằng ngày trên Xiaomi, cả dọc/ngan
 
 Nền đã có:
 
-- [x] Android project ở root, bốn module app/domain/data/playback.
+- [x] Android project ở root, năm module app/domain/data/playback/storage.
 - [x] Gradle wrapper, version catalog, CI Android và task verifyArchitecture.
 - [x] Search guest, mini player/Now Playing thích ứng, theme hệ thống, resources Việt/Anh, debug appId riêng.
 - [x] Parser LRC và VolumeCurve Kotlin, cùng 11 test JVM đã đạt ở lần dựng nền.
 - [x] MediaSessionService có ExoPlayer/audio focus/noisy handling và controller access.
 - [x] Guest metadata/search/phân trang qua OkHttp và audio qua NewPipeExtractor; probe mạng thật đã đạt.
 - [x] Contract domain và MediaController của UI nối cùng service, mini player/Now Playing.
-- [ ] Account/session, queue/phục hồi và kiểm Media3 đầy đủ trên Android/Xiaomi.
-- [ ] Database, settings, library/playlist, lyrics provider và download.
-- [ ] Kiểm runtime trên Xiaomi; model và Android/HyperOS chưa xác nhận.
+- [x] Queue/shuffle/repeat, Room snapshot/migration và phục hồi tạm dừng; đã có instrumentation qua MediaSession thật.
+- [x] Database, settings, library/playlist cục bộ, lyrics provider và download/offline có implementation và kiểm từng phần.
+- [ ] Account, thư viện/playlist remote, Home/album/nghệ sĩ và đồng bộ.
+- [ ] Kiểm Media3 đầy đủ: lỗi/đổi mạng, audio focus, tai nghe/Bluetooth và Xiaomi thật.
+- [ ] Kiểm runtime trên Redmi Note 11S; Android/MIUI/HyperOS của máy chưa xác nhận.
 
-Build/test trước đây là bằng chứng của nền lúc đó; mỗi đợt sửa phải chạy lại phần bị ảnh hưởng. Working tree đang chứa đợt dọn Android và tài liệu chưa commit, phải bảo toàn các thay đổi này.
+Build/test trước đây là bằng chứng của nền lúc đó; mỗi đợt sửa phải chạy lại phần bị ảnh hưởng. Bảo toàn các thay đổi đang dở; không reset/stash thay đổi của chủ dự án.
 
 ## 2. Quyết định dùng làm nền
 
@@ -37,7 +39,7 @@ Build/test trước đây là bằng chứng của nền lúc đó; mỗi đợt
 
 Danh sách này không yêu cầu cài mọi dependency ngay. Thêm đúng lúc có mã sử dụng; pin phiên bản tương thích và kiểm build. Không nâng toàn bộ toolchain chỉ để hết cảnh báo hoặc tự đưa runtime JS/browser vào app trước khi có kết quả so sánh.
 
-Giữ chiều phụ thuộc và quy tắc trong [ARCHITECTURE.md](ARCHITECTURE.md). `core:domain` luôn JVM thuần. `core:data` hiện là JVM; trước khi thêm Room/DataStore Android, phải chuyển nó thành Android library có chủ đích hoặc tách platform adapter nếu có nhu cầu độc lập thực tế.
+Giữ chiều phụ thuộc và quy tắc trong [ARCHITECTURE.md](ARCHITECTURE.md). `core:domain` và `core:data` vẫn JVM thuần; Room/DataStore nằm ở Android library `core:storage`, được nối vào các port tại app.
 
 ## 3. Nguyên tắc xuyên suốt
 
@@ -118,7 +120,7 @@ BASE-01, DOM-01 và DATA-01 phần guest đã thực hiện. SRC-01 còn cần k
 
 UI dùng resources Việt/Anh và theme đang có. Trước mắt triển khai một luồng hoàn chỉnh; không thêm tab không có chức năng. Home/Library đầy đủ bổ sung ở P3, nhưng navigation được thiết kế để mở rộng.
 
-Trạng thái triển khai: PLAY-01/02 và UI-01/02 đã có code tích hợp. QA-01 cơ bản đạt trên Android 15 emulator: search → phát audio, pause/seek, Home/khóa màn hình, media controls, notification mở lại đúng Activity và rotation giữ bài/query. Đã xem một/hai pane, Việt/Anh, light/dark và font 130%. Chưa kiểm stream hết hạn thực tế, audio focus/route/Bluetooth, Xiaomi hoặc process death; P1 chưa đóng toàn bộ tiêu chí độ tin cậy. Queue/persistence không nằm trong phiên phát một bài hiện tại.
+Trạng thái triển khai: PLAY-01/02 và UI-01/02 có code tích hợp. QA-01 cơ bản đạt trên Android 15 emulator: search → phát audio, pause/seek, Home/khóa màn hình, media controls, notification mở đúng Activity và rotation giữ bài/query. API 26 đã phát nguồn thật với APK bật R8. Queue/persistence hiện ở P2; đã kiểm mở lại paused và phát offline tiếp từ vị trí lưu trên API 35. Chưa đóng các tiêu chí audio focus/route/Bluetooth/Xiaomi và mọi lỗi nguồn thực tế.
 
 Nghiệm thu P1: thao tác từ UI trên emulator hoặc máy phù hợp phát được nhạc thật. Bằng chứng ghi rõ nguồn, tài khoản nếu cần, thiết bị và giới hạn. Chưa thử Xiaomi thì chưa đánh dấu đã tương thích Xiaomi.
 
@@ -132,6 +134,8 @@ Nghiệm thu P1: thao tác từ UI trên emulator hoặc máy phù hợp phát �
 
 Đạt khi queue không lệch giữa UI/notification/Bluetooth; snapshot phục hồi đúng sau mở lại và có test cho schema/policy liên quan.
 
+Đã triển khai QUEUE-01/STATE-01/STORE-01/RESUME-01 phần queue, một owner, lưu/khôi phục và các mode. Instrumentation kiểm bài trùng, ordering/navigation, settings âm thanh, timer và ghi bền; migration 1→3 giữ dữ liệu. QA-02 còn mở cho audio route/focus/OEM và các tình huống đổi mạng dài hạn. HTTP 403/410 có retry làm mới một lần với contract test; quan sát 403 thật khi resume download đã được ghi riêng, không coi fixture là toàn bộ kiểm nguồn.
+
 ## 8. P3 — thư viện, tài khoản và lời bài hát
 
 - **ACCOUNT-01:** triển khai phương án account đã xác minh; sign-out/account change xóa hoặc cô lập đúng secrets/cache/subscription đang chạy.
@@ -141,6 +145,8 @@ Nghiệm thu P1: thao tác từ UI trên emulator hoặc máy phù hợp phát �
 - **LYR-01:** thêm lyrics repository/provider, matching và cache phù hợp; dùng parser hiện có, đồng bộ với session và seek. Giữ thao tác người dùng khi họ đang đọc/cuộn lời bài hát.
 
 Đạt khi thay đổi account không lộ dữ liệu chéo, library/playlist có hành vi nhất quán và lyrics hoạt động với nhiều bài thực tế. Parser LRC đạt không đồng nghĩa provider đã đạt.
+
+Đã có LIB-01 phần local (yêu thích/lịch sử/playlist CRUD/reorder/phát cả danh sách), PREF-01 và LYR-01. Provider LRCLIB có probe thật; HTTP matching/rate limit/cancellation và UI active-line/seek/manual-follow có tests. ACCOUNT-01/SYNC-01, Home/album/nghệ sĩ và thư viện remote chưa triển khai; không gọi dữ liệu local là dữ liệu tài khoản Google.
 
 ## 9. P4 — offline và 41 plugin
 
@@ -181,6 +187,6 @@ Mỗi việc được coi hoàn thành khi: hành vi quan sát được đạt, 
 
 ## 12. Cách tiếp tục từ kế hoạch này
 
-P0 guest và code P1 đầu tiên đã được triển khai. Tiếp tục **QA-01** để chốt luồng nghe trên Android, bổ sung ca hết hạn/lỗi stream rồi **QUEUE-01 → STATE-01 → STORE-01 → RESUME-01**. Account ở P3 vẫn cần spike riêng. Ghi ticket đang làm, phạm vi đã đạt và blocker vào nhật ký; cập nhật checkbox nghiệm thu khi có bằng chứng.
+P0/P1 guest đã chạy; P2 cùng thư viện local, settings, lyrics, audio controls và offline của P3/P4 đã triển khai. Tiếp tục ma trận API và responsive của **P5**, kiểm playlist play-all cùng các ca **QA-02**, rồi chứng minh nguồn public browse/account để triển khai phần còn thiếu của **LIB-01/ACCOUNT-01/SYNC-01**. Các plugin chưa làm vẫn giữ trong parity. Không dựng màn đăng nhập giả hoặc gắn nhãn hoàn thành cho phần chưa có bằng chứng.
 
 Kế hoạch không ước lượng ngày hoàn thành khi source/auth và máy Xiaomi chưa được xác minh. Quy trình commit/push và nhận upstream ở [QUY_TRINH_PHAT_TRIEN.md](QUY_TRINH_PHAT_TRIEN.md), không merge desktop trở lại Android.

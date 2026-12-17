@@ -5,7 +5,7 @@ description: Thiết kế hoặc refactor logic, repository và playback adapter
 
 # Thiết kế module Android
 
-Đọc [kiến trúc](../../../docs/ARCHITECTURE.md) và [phạm vi sản phẩm](../../../PRODUCT.md). Project Android ở root có bốn module. Kiểm dependency đang có; không mang source Electron vào nhánh này.
+Đọc [kiến trúc](../../../docs/ARCHITECTURE.md) và [phạm vi sản phẩm](../../../PRODUCT.md). Project Android ở root có năm module: app/domain/data/playback/storage. Kiểm dependency đang có; không mang source Electron vào nhánh này.
 
 1. Theo dấu caller và nơi sở hữu state của hành vi đang đổi; dùng CodeGraph nếu repo có index. Xác định input, invariant, lỗi, cancellation và output người dùng quan sát được.
 2. Đặt policy/model/port nghiệp vụ trong domain; để SDK/network/storage/player ở adapter. Tạo dependency ở composition root, truyền qua interface đủ nhỏ. Lớp thuần không cần interface chỉ để có thêm lớp.

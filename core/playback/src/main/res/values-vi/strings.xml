@@ -1,0 +1,4 @@
+<resources>
+  <string name="download_channel_name">Tải nhạc</string>
+  <string name="download_progress">Đang tải %1$d bài</string>
+</resources>
