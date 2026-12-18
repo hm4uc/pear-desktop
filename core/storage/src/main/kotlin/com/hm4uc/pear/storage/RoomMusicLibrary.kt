@@ -19,7 +19,8 @@ internal class RoomMusicLibrary(private val dao: LibraryDao) : MusicLibrary {
   override fun playlist(id: String): Flow<LocalPlaylist?> = combine(dao.playlist(id), dao.playlistTracks(id)) { playlist, entries ->
     playlist?.let { LocalPlaylist(LocalPlaylistSummary(it.id, it.name, entries.size), entries.map { entry -> PlaylistEntry(entry.entryId, entry.track.toTrack()) }) }
   }
-  override suspend fun setFavorite(track: Track, favorite: Boolean) = dao.favorite(track.toRow(), favorite, System.currentTimeMillis())
+  override suspend fun setFavorites(tracks: List<Track>, favorite: Boolean) =
+    dao.favorite(tracks.distinctBy { it.sourceId to it.id }.map { it.toRow() }, favorite, System.currentTimeMillis())
   override suspend fun recordPlayed(track: Track) = dao.played(track.toRow(), System.currentTimeMillis())
   override suspend fun clearHistory() = dao.clearHistory()
   override suspend fun createPlaylist(name: String): String {

@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.assertIsSelected
@@ -20,6 +21,7 @@ import com.hm4uc.pear.app.designsystem.PearTheme
 import com.hm4uc.pear.app.feature.player.LyricsPanel
 import com.hm4uc.pear.app.feature.player.LyricsViewModel
 import com.hm4uc.pear.domain.lyrics.LyricLine
+import com.hm4uc.pear.domain.lyrics.LyricWord
 import com.hm4uc.pear.domain.lyrics.Lyrics
 import com.hm4uc.pear.domain.lyrics.LyricsProvider
 import com.hm4uc.pear.domain.lyrics.LyricsResult
@@ -70,8 +72,24 @@ class LyricsPanelTest {
     assertEquals(2_000L, controller.lastSeek)
   }
 
-  private fun showLyrics(controller: TestController, compact: Boolean = false) {
-    val lyrics = SongLyrics(synced = Lyrics(lines = (0..40).map { LyricLine(it * 1_000L, 1_000L, "Line $it") }))
+  @Test
+  fun timestampsAndWordHighlightFollowSessionAcrossASeekIntoAnInterlude() {
+    val controller = TestController()
+    val context = androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().targetContext
+    showLyrics(controller, lines = listOf(LyricLine(0, 2_000, ""),
+      LyricLine(2_000, null, "One two", listOf(LyricWord(2_000, "One", 0), LyricWord(2_400, "two", 4)))))
+    compose.onNodeWithText(context.getString(R.string.lyric_timestamps)).performClick()
+    val node = compose.onNodeWithText("[0:02] One two").assertIsSelected().fetchSemanticsNode()
+    val text = node.config[SemanticsProperties.Text].single()
+    val range = text.spanStyles.single()
+    assertEquals("two", text.text.substring(range.start, range.end))
+    compose.runOnIdle { controller.state.value = controller.state.value.copy(positionMs = 500) }
+    compose.onNodeWithText("[0:00] " + context.getString(R.string.lyric_interlude)).assertIsSelected()
+  }
+
+  private fun showLyrics(controller: TestController, compact: Boolean = false,
+    lines: List<LyricLine> = (0..40).map { LyricLine(it * 1_000L, 1_000L, "Line $it") }) {
+    val lyrics = SongLyrics(synced = Lyrics(lines = lines))
     val model = LyricsViewModel(LyricsProvider { LyricsResult.Found(lyrics) })
     compose.setContent {
       val density = LocalDensity.current
@@ -96,6 +114,8 @@ class LyricsPanelTest {
     override fun pause() = unexpected()
     override fun resume() = unexpected()
     override fun enqueue(track: Track): QueueEntryId = unexpected()
+    override fun playNext(track: Track): QueueEntryId = unexpected()
+    override fun appendToQueue(tracks: List<Track>) = unexpected()
     override fun selectEntry(id: QueueEntryId) = unexpected()
     override fun removeEntry(id: QueueEntryId) = unexpected()
     override fun moveEntry(id: QueueEntryId, toIndex: Int) = unexpected()

@@ -26,6 +26,14 @@ tasks.register<JavaExec>("liveSourceProbe") {
   mainClass.set("com.hm4uc.pear.data.source.LiveSourceProbe")
 }
 
+tasks.register<JavaExec>("liveBrowseProbe") {
+  group = "verification"
+  description = "Opt-in guest browse, search filter and radio check; prints counts only."
+  dependsOn(tasks.testClasses)
+  classpath = sourceSets.test.get().runtimeClasspath
+  mainClass.set("com.hm4uc.pear.data.source.LiveBrowseProbe")
+}
+
 tasks.register<JavaExec>("liveLyricsProbe") {
   group = "verification"
   description = "Opt-in LRCLIB request; prints availability and counts, never lyric text."

@@ -9,6 +9,14 @@ class LrcLyricsParserTest {
   private val parser = LrcLyricsParser()
 
   @Test
+  fun repeatedTimedLinesKeepPrefixPunctuationAndWordOffsets() {
+    val lines = parser.parse("[00:00][00:10]La <00:00.20>la<00:00.40>!").lines
+    assertEquals(listOf("La la!", "La la!"), lines.map { it.text })
+    assertEquals(listOf(3, 5), lines.last().words.map { it.startIndex })
+    assertEquals(listOf(10_200L, 10_400L), lines.last().words.map { it.timeMs })
+  }
+
+  @Test
   fun emptyInputHasNoLyrics() {
     assertTrue(parser.parse("").lines.isEmpty())
   }

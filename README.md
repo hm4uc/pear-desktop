@@ -7,7 +7,7 @@ App nhạc Android của fork `hm4uc/pear-desktop`, phát triển trên nhánh `
 Mở root repo bằng Android Studio. Cần JDK >=17 (đã kiểm bằng JDK 21), Android SDK 36, Build Tools 36.0.0. Dùng wrapper đi kèm, không cần Node/pnpm/Electron.
 
 ```powershell
-.\gradlew.bat verifyArchitecture :core:domain:test :core:data:test :app:testDebugUnitTest :app:lintDebug :app:assembleDebug
+.\gradlew.bat verifyArchitecture :core:domain:test :core:data:test :core:playback:testDebugUnitTest :app:testDebugUnitTest lintDebug :app:assembleDebug
 ```
 
 APK debug: `app/build/outputs/apk/debug/app-debug.apk`; applicationId `com.hm4uc.pear.debug`, tách khỏi bản release.
@@ -29,11 +29,11 @@ Chiều phụ thuộc: `app → adapters/domain`, `adapters → domain`. Task `v
 
 ## Mức hoàn thiện
 
-Đã nối tìm kiếm bài hát YouTube Music ở chế độ khách, phân trang, artwork, chọn bài và điều khiển Media3 từ mini player/Now Playing. Nguồn audio được giải bằng NewPipeExtractor; URL tạm chỉ nằm trong adapter. Có trạng thái tải/lỗi/thử lại, debounce và cô lập truy vấn cũ; bố cục một hoặc hai pane theo cửa sổ.
+Giao diện theo bố cục YouTube Music (giữ nhận diện Pear): Trang chủ, Khám phá, Thư viện, trang album/nghệ sĩ/playlist, tìm kiếm có gợi ý và bộ lọc, mini player, Now Playing với Tiếp theo/Lời/Liên quan. Nguồn khách không cần tài khoản; audio được giải bằng NewPipeExtractor, URL tạm chỉ nằm trong adapter.
 
-Đã thêm queue/shuffle/repeat, lưu phiên và phục hồi tạm dừng, yêu thích/lịch sử/playlist cục bộ, cài đặt Việt/Anh và sáng/tối, lời LRCLIB, tốc độ/âm lượng/bỏ lặng/hẹn giờ, tải nhạc và phát offline. Room và DataStore nằm trong adapter riêng; UI và notification dùng cùng MediaSession.
+Đã thêm queue/shuffle/repeat, lưu phiên và phục hồi tạm dừng, yêu thích/lịch sử/playlist cục bộ, cài đặt Việt/Anh và sáng/tối, lời LRCLIB, tốc độ/âm lượng/bỏ lặng/hẹn giờ, tăng âm trầm/nén âm thanh, bỏ đoạn không phải nhạc, chọn chất lượng âm thanh, tải nhạc và phát offline. Room và DataStore nằm trong adapter riêng; UI và notification dùng cùng MediaSession.
 
-Phạm vi hỗ trợ đặt ở Android 8/API 26 trở lên; máy tham chiếu là Redmi Note 11S. Đã có bằng chứng chạy trên emulator, gồm phát audio thật ở API 26 với APK bật R8 và offline sau mở lại trên API 35. Kết quả JVM, instrumentation và ma trận thiết bị được cập nhật tại [kiểm thử](docs/TESTING.md) và [nhật ký](docs/DEVELOPMENT_LOG.md). Chưa kiểm máy Redmi thật, tài khoản Google, đồng bộ thư viện, toàn bộ danh mục hoặc toàn bộ plugin; không coi hỗ trợ API là bảo đảm mọi máy đã được kiểm.
+Phạm vi hỗ trợ đặt ở Android 8/API 26 trở lên; máy tham chiếu là Redmi Note 11S. Đã có bằng chứng chạy trên emulator API 26 và 36, gồm APK bật R8. Kết quả JVM, instrumentation và ma trận thiết bị được cập nhật tại [kiểm thử](docs/TESTING.md) và [nhật ký](docs/DEVELOPMENT_LOG.md). Chưa kiểm máy Redmi thật, tài khoản Google, đồng bộ thư viện hoặc toàn bộ plugin; không coi hỗ trợ API là bảo đảm mọi máy đã được kiểm.
 
 Danh mục 41 plugin nguồn và tính năng cốt lõi được giữ ở [FEATURE_PARITY.md](docs/FEATURE_PARITY.md), có trạng thái riêng. Kiểm kê bao gồm cả plugin file độc lập và plugin thư mục. Source tham khảo dùng liên kết commit cố định, không nằm lẫn trong Android.
 

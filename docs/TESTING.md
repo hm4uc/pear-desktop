@@ -5,21 +5,24 @@ Project Gradle và wrapper ở root. Cần JDK >=17, SDK 36, Build Tools 36.0.0;
 ## Bộ kiểm chính
 
 ```powershell
-.\gradlew.bat verifyArchitecture :core:domain:test :core:data:test :app:testDebugUnitTest :app:lintDebug :app:assembleDebug
+.\gradlew.bat verifyArchitecture :core:domain:test :core:data:test :core:playback:testDebugUnitTest :app:testDebugUnitTest lintDebug :app:assembleDebug
 ```
 
 | Kiểm tra | Bằng chứng |
 | --- | --- |
 | verifyArchitecture | Ma trận dependency, domain JVM, import sai lớp |
-| core:domain:test | VolumeCurve và validation snapshot: định danh mục trùng, current/position/audio bounds |
-| core:data:test | LRC; HTTP search/continuation/lỗi; cache audio/expiry; LRCLIB matching, Retry-After, cancellation |
-| app:testDebugUnitTest | Debounce, cô lập kết quả đến muộn, retry phân trang; preferences write errors |
-| app:lintDebug | Lint Android và manifest |
+| core:domain:test | VolumeCurve, validation snapshot (định danh mục trùng, current/position/audio bounds), gộp/tìm đoạn bỏ qua theo ca test sponsorblock của desktop |
+| core:data:test | LRC; HTTP search/continuation/lỗi; parse trang duyệt/radio/gợi ý, màu/icon nút danh mục; cache audio/expiry, chọn bitrate theo chất lượng; LRCLIB matching, Retry-After, cancellation; SponsorBlock hash-prefix, 404/lỗi/dữ liệu hỏng |
+| core:playback:testDebugUnitTest | Bass booster +12 dB dưới 80 Hz, đường cong/makeup/release của compressor, soft clip, processor tắt thì giữ nguyên PCM |
+| app:testDebugUnitTest | Debounce, cô lập kết quả đến muộn, retry phân trang; preferences write errors; chính sách tự phát tiếp |
+| lintDebug | Lint Android và manifest cho mọi module |
 | app:assembleDebug | Compile/đóng gói APK debug |
 
 CI ở .github/workflows/android.yml chạy bộ kiểm trên nhánh android; chưa coi là đã chạy GitHub CI chỉ vì có workflow.
 
-Hiện có 38 JVM tests (9 domain, 25 data, 4 app). Kết quả từng đợt ở nhật ký; không gộp instrumentation vào số JVM.
+Hiện có 66 JVM tests (14 domain, 38 data, 6 playback, 8 app). Kết quả từng đợt ở nhật ký; không gộp instrumentation vào số JVM.
+
+`lintDebug` chạy cho mọi module và đạt từ 18/12/2026 sau khi khai báo opt-in UnstableApi của Media3 trong core:playback.
 
 ## Instrumentation và ma trận API
 
@@ -29,7 +32,7 @@ Trên emulator/máy đã chọn cho kiểm thử, chạy:
 .\gradlew.bat :core:storage:connectedDebugAndroidTest :core:playback:connectedDebugAndroidTest :app:connectedDebugAndroidTest
 ```
 
-Có 10 tests: storage (4) kiểm Room reopen, playlist/history, DataStore reopen và migration raw schema 1→3; playback (3) kiểm bytes/cache không lưu signed redirect URI và refresh 403/410 bị chặn ở một lần; app (3) kiểm MediaSession thật và Compose lyrics active-line/seek/manual-follow. Fixtures tổng hợp không chứa lời bài hát hay tài khoản thật. Ca queue sử dụng timeline Media3, không cần phát nội dung fixture.
+Có 13 tests: storage (4) kiểm Room reopen, playlist/history, DataStore reopen (gồm chất lượng âm thanh, hiệu ứng, bỏ đoạn) và migration raw schema 1→3; playback (3) kiểm bytes/cache không lưu signed redirect URI và refresh 403/410 bị chặn ở một lần; app (6) kiểm MediaSession thật (gồm phát tiếp theo và nối nhiều bài), trang bộ sưu tập và Compose lyrics active-line/seek/manual-follow, kể cả cửa sổ 160dp font 200%. Fixtures tổng hợp không chứa lời bài hát hay tài khoản thật. Ca queue sử dụng timeline Media3, không cần phát nội dung fixture.
 
 Workflow thủ công [.github/workflows/android-device.yml](../.github/workflows/android-device.yml) chuẩn bị ma trận API 26–36, tối đa ba job cùng lúc. Workflow chưa được push/chạy trên GitHub trong đợt này. Kết quả local không thay cho mọi hàng của ma trận hoặc mọi OEM.
 
@@ -47,9 +50,11 @@ Probe mạng thật, chạy chủ động và tách khỏi CI/unit tests:
 .\gradlew.bat :core:data:liveSourceProbe --console=plain
 .\gradlew.bat :core:data:liveLyricsProbe --console=plain
 .\gradlew.bat :core:data:liveRangeResumeProbe --console=plain
+.\gradlew.bat :core:data:liveBrowseProbe --console=plain
+.\gradlew.bat :core:data:liveBrowseProbe --args=vi --console=plain
 ```
 
-Các probe kiểm metadata/continuation/audio range; LRCLIB synced/plain; và hai byte ranges cách nhau để kiểm khả năng resume nguồn. Chỉ log số lượng, loại audio và HTTP status, không log URL ký, headers hoặc lời bài hát. Kết quả phụ thuộc mạng/dịch vụ tại thời điểm chạy, không thay kiểm Media3 trên Android. Unit tests dùng MockWebServer/fake catalog và clock giả, không gọi YouTube.
+Các probe kiểm metadata/continuation/audio range và bitrate Cao so với Tiết kiệm dữ liệu; LRCLIB synced/plain; và hai byte ranges cách nhau để kiểm khả năng resume nguồn. Chỉ log số lượng, loại audio và HTTP status, không log URL ký, headers hoặc lời bài hát. Kết quả phụ thuộc mạng/dịch vụ tại thời điểm chạy, không thay kiểm Media3 trên Android. Unit tests dùng MockWebServer/fake catalog và clock giả, không gọi YouTube.
 
 Ngày 16/12/2026 đã kiểm thủ công trên AVD riêng `Pear_API35`, Android 15/API 35 x86_64, profile Pixel 7/WHPX. Search thật → Media3 PLAYING, tiến trình tăng, pause và seek khoảng phút 33, chuyển Home/khóa màn hình vẫn PLAYING và foreground service hoạt động. Media commands và nút notification điều khiển cùng session; bản cuối chạm metadata notification dùng lại cùng Activity/task và giữ query. Rotation giữ query/bài; đã xem dọc/ngang, resize cửa sổ 1280×800dp, Việt/Anh, light/dark và font 130%. Crash buffer trống trong ca kiểm. Emulator chạy không phát âm ra host; chưa đánh giá chất lượng âm thanh trên loa/tai nghe hoặc chính sách Xiaomi.
 

@@ -1,6 +1,6 @@
 package com.hm4uc.pear.domain.lyrics
 
-data class LyricWord(val timeMs: Long, val text: String)
+data class LyricWord(val timeMs: Long, val text: String, val startIndex: Int? = null)
 
 data class LyricLine(
   val timeMs: Long,

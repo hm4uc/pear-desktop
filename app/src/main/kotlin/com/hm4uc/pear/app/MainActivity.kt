@@ -17,7 +17,10 @@ import com.hm4uc.pear.app.designsystem.PearTheme
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
-import com.hm4uc.pear.app.feature.search.MusicScreen
+import com.hm4uc.pear.app.feature.browse.BrowseViewModel
+import com.hm4uc.pear.app.feature.player.PlayViewModel
+import com.hm4uc.pear.app.feature.shell.AppModels
+import com.hm4uc.pear.app.feature.shell.PearApp
 import com.hm4uc.pear.app.feature.search.SearchViewModel
 import com.hm4uc.pear.app.feature.library.LibraryViewModel
 import com.hm4uc.pear.app.feature.player.LyricsViewModel
@@ -66,15 +69,17 @@ class MainActivity : AppCompatActivity() {
         )
       }
       PearTheme(dark = dark) {
-          val model: SearchViewModel = viewModel(factory = viewModelFactory {
-            initializer { SearchViewModel(dependencies.musicCatalog) }
-          })
-          MusicScreen(model, dependencies.playbackController, library, settings, lyrics, downloads) { track ->
-            if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
-              downloads.deferForNotificationPermission(track)
-              notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
-            } else downloads.add(track)
-          }
+        val search: SearchViewModel = viewModel(factory = viewModelFactory { initializer { SearchViewModel(dependencies.musicCatalog) } })
+        val browse: BrowseViewModel = viewModel(factory = viewModelFactory { initializer { BrowseViewModel(dependencies.musicBrowse, dependencies.contentLanguage) } })
+        val play: PlayViewModel = viewModel(factory = viewModelFactory {
+          initializer { PlayViewModel(dependencies.playbackController, dependencies.musicBrowse, dependencies.userPreferences) }
+        })
+        PearApp(AppModels(search, browse, play, library, lyrics, downloads, settings), dependencies.playbackController) { track ->
+          if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            downloads.deferForNotificationPermission(track)
+            notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+          } else downloads.add(track)
+        }
       }
     }
   }

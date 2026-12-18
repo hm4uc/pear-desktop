@@ -91,6 +91,19 @@ class Media3PlaybackController(context: Context) : PlaybackController, Closeable
     command { it.addMediaItem(entry.toMediaItem()) }
     return entry.id
   }
+  override fun playNext(track: Track): QueueEntryId {
+    val entry = newEntry(track)
+    command {
+      val index = if (it.mediaItemCount == 0) 0 else it.currentMediaItemIndex + 1
+      it.addMediaItem(index, entry.toMediaItem())
+    }
+    return entry.id
+  }
+  override fun appendToQueue(tracks: List<Track>) {
+    if (tracks.isEmpty()) return
+    val entries = tracks.map(::newEntry)
+    command { it.addMediaItems(entries.map { entry -> entry.toMediaItem() }) }
+  }
   override fun pause() = command { it.pause() }
   override fun resume() = command {
     if (it.mediaItemCount == 0) return@command

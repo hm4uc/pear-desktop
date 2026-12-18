@@ -20,8 +20,12 @@ object LiveSourceProbe {
       check(next is CatalogResult.Success) { "Live pagination failed: $next" }
       println("Live pagination: ${next.page.tracks.size} tracks")
     }
-    val audio = NewPipeStreamResolver().resolve(first.page.tracks.first().id)
+    val resolver = NewPipeStreamResolver()
+    val audio = resolver.resolve(first.page.tracks.first().id)
     println("Live extraction: $audio")
+    val saver = resolver.resolve(first.page.tracks.first().id, lowBitrate = true)
+    check(saver.bitrateKbps <= audio.bitrateKbps) { "Data saver chose a higher bitrate than high quality." }
+    println("Live data saver: $saver")
     val request = Request.Builder().url(audio.uri).header("Range", "bytes=0-1023").apply {
       audio.headers.forEach { (key, value) -> header(key, value) }
     }.build()

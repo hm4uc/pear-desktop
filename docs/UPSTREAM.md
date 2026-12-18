@@ -3,7 +3,7 @@
 ## Mốc đối chiếu
 
 - Repo nguồn: https://github.com/pear-devs/pear-desktop; remote upstream.
-- Baseline kiểm kê: 5ef196ff050c. Chưa review một đợt mới hơn baseline.
+- Baseline kiểm kê: 5ef196ff050c. Fetch ngày 18/12/2026 trả về cùng commit. Đã đối chiếu album-actions/index.tsx, album-color-theme/index.ts, synced-lyrics/renderer/components/SyncedLine.tsx và custom-output-device/index.ts với Compose, Room và bộ chọn âm thanh hệ thống. Đợt sau cùng ngày đọc equalizer, audio-compressor.ts, sponsorblock và quality-changer; đã đọc nhưng chưa port crossfade, clock và skip-disliked-songs. Bảng parity ghi phần còn lệch của từng plugin.
 - Mốc fork trước dọn: c205d61a; backup/android-before-native-c205d61a.
 - Baseline không chứng nhận mọi tính năng đã port. Ghi commit/phạm vi đã review, đã chuyển và còn lệch sau mỗi đợt; chỉ đổi mốc chung khi đã xử lý hoặc ghi nhận hết phạm vi đợt đó.
 
@@ -13,6 +13,8 @@
 | --- | --- | --- |
 | core/domain/.../VolumeCurve.kt | [exponential-volume](https://github.com/pear-devs/pear-desktop/blob/5ef196ff050c/src/plugins/exponential-volume/index.ts) | Giữ lũy thừa ba/inverse, bỏ DOM patch; Media3 controller áp dụng một lần cho volume app, có slider 1% |
 | core/data/.../LrcLyricsParser.kt | [LRC parser](https://github.com/pear-devs/pear-desktop/blob/5ef196ff050c/src/plugins/synced-lyrics/parsers/lrc.ts) | Duration cuối null thay Infinity; giữ Unicode/dấu câu karaoke; offset cho cả words/duration; timestamp có thể không fraction |
+| core/domain/.../SkipSegments.kt | [sponsorblock segments.ts](https://github.com/pear-devs/pear-desktop/blob/5ef196ff050c/src/plugins/sponsorblock/segments.ts) và test | Mili giây thay giây; bỏ đoạn rỗng/ngược; không sửa mảng đầu vào. Adapter dùng endpoint hash-prefix thay videoID trong URL |
+| core/playback/.../AudioEffects.kt | [equalizer presets.ts](https://github.com/pear-devs/pear-desktop/blob/5ef196ff050c/src/plugins/equalizer/presets.ts), [audio-compressor.ts](https://github.com/pear-devs/pear-desktop/blob/5ef196ff050c/src/plugins/audio-compressor.ts) | Giữ tham số; biquad theo công thức lowshelf Web Audio (Q không dùng). Compressor là bản xấp xỉ knee bậc hai + makeup (1/curve(0))^0.6, không lookahead như Chromium. Hai hiệu ứng nối tiếp, có soft clip, thay vì nối song song với đường gốc như đồ thị desktop |
 
 Chưa port toàn bộ plugin/provider/UI. Giữ [license MIT gốc](../LICENSES/Pear-Desktop-MIT.txt) và attribution trong source. App kết hợp hiện dùng GPL-3.0-or-later, xem [NOTICE.md](../NOTICE.md).
 

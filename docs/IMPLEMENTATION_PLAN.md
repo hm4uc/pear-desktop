@@ -17,7 +17,8 @@ Nền đã có:
 - [x] Contract domain và MediaController của UI nối cùng service, mini player/Now Playing.
 - [x] Queue/shuffle/repeat, Room snapshot/migration và phục hồi tạm dừng; đã có instrumentation qua MediaSession thật.
 - [x] Database, settings, library/playlist cục bộ, lyrics provider và download/offline có implementation và kiểm từng phần.
-- [ ] Account, thư viện/playlist remote, Home/album/nghệ sĩ và đồng bộ.
+- [x] Home/Khám phá/album/nghệ sĩ/playlist, gợi ý tìm kiếm và radio ở chế độ khách.
+- [ ] Account, thư viện/playlist remote và đồng bộ.
 - [ ] Kiểm Media3 đầy đủ: lỗi/đổi mạng, audio focus, tai nghe/Bluetooth và Xiaomi thật.
 - [ ] Kiểm runtime trên Redmi Note 11S; Android/MIUI/HyperOS của máy chưa xác nhận.
 
@@ -146,7 +147,7 @@ Nghiệm thu P1: thao tác từ UI trên emulator hoặc máy phù hợp phát �
 
 Đạt khi thay đổi account không lộ dữ liệu chéo, library/playlist có hành vi nhất quán và lyrics hoạt động với nhiều bài thực tế. Parser LRC đạt không đồng nghĩa provider đã đạt.
 
-Đã có LIB-01 phần local (yêu thích/lịch sử/playlist CRUD/reorder/phát cả danh sách), PREF-01 và LYR-01. Provider LRCLIB có probe thật; HTTP matching/rate limit/cancellation và UI active-line/seek/manual-follow có tests. ACCOUNT-01/SYNC-01, Home/album/nghệ sĩ và thư viện remote chưa triển khai; không gọi dữ liệu local là dữ liệu tài khoản Google.
+Đã có LIB-01 phần local (yêu thích/lịch sử/playlist CRUD/reorder/phát cả danh sách) và phần duyệt khách (Home, album, nghệ sĩ, playlist), PREF-01 và LYR-01. Provider LRCLIB có probe thật; HTTP matching/rate limit/cancellation và UI active-line/seek/manual-follow có tests. ACCOUNT-01/SYNC-01 và thư viện remote chưa triển khai; không gọi dữ liệu local là dữ liệu tài khoản Google.
 
 ## 9. P4 — offline và 41 plugin
 
@@ -178,7 +179,7 @@ Không cần dựng cơ chế plugin động hoặc runtime JS để tái tạo 
 Chạy phần liên quan, rồi bộ kiểm nền khi thay dependency/manifest/module hoặc tích hợp xuyên lớp:
 
 ```powershell
-.\gradlew.bat verifyArchitecture :core:domain:test :core:data:test :app:testDebugUnitTest :app:lintDebug :app:assembleDebug
+.\gradlew.bat verifyArchitecture :core:domain:test :core:data:test :core:playback:testDebugUnitTest :app:testDebugUnitTest lintDebug :app:assembleDebug
 ```
 
 Sau khi có Android-library unit tests/instrumentation, bổ sung đúng task thực tế vào CI và [TESTING.md](TESTING.md), không giữ lệnh JVM cũ nếu task đã đổi.
@@ -187,6 +188,6 @@ Mỗi việc được coi hoàn thành khi: hành vi quan sát được đạt, 
 
 ## 12. Cách tiếp tục từ kế hoạch này
 
-P0/P1 guest đã chạy; P2 cùng thư viện local, settings, lyrics, audio controls và offline của P3/P4 đã triển khai. Tiếp tục ma trận API và responsive của **P5**, kiểm playlist play-all cùng các ca **QA-02**, rồi chứng minh nguồn public browse/account để triển khai phần còn thiếu của **LIB-01/ACCOUNT-01/SYNC-01**. Các plugin chưa làm vẫn giữ trong parity. Không dựng màn đăng nhập giả hoặc gắn nhãn hoàn thành cho phần chưa có bằng chứng.
+P0/P1 guest đã chạy; P2 cùng thư viện local, duyệt khách, settings, lyrics, audio controls, autoplay và offline của P3/P4 đã triển khai. Còn lại: **ACCOUNT-01/SYNC-01** (cần tài khoản của chủ dự án và phương án đăng nhập đã chứng minh), các ca **QA-02** (audio focus, Bluetooth, đổi route/mạng), **P5** trên Redmi Note 11S thật và các plugin trong parity. Không dựng màn đăng nhập giả hoặc gắn nhãn hoàn thành cho phần chưa có bằng chứng.
 
 Kế hoạch không ước lượng ngày hoàn thành khi source/auth và máy Xiaomi chưa được xác minh. Quy trình commit/push và nhận upstream ở [QUY_TRINH_PHAT_TRIEN.md](QUY_TRINH_PHAT_TRIEN.md), không merge desktop trở lại Android.

@@ -12,10 +12,11 @@ Chủ dự án phát triển fork `hm4uc/pear-desktop` thành app nhạc Android
 - Có app, core:domain, core:data, core:playback và task kiểm chiều phụ thuộc.
 - Có LRC parser và VolumeCurve Kotlin cùng test; service Media3 đã nối UI qua contract PlaybackController.
 - Có tìm kiếm/phân trang YouTube Music guest, artwork, chọn bài, mini player/Now Playing, play/pause/seek và adapter audio NewPipe. Metadata và audio thật đã được kiểm bằng probe JVM; kiểm Android ghi riêng trong nhật ký.
-- Đã triển khai queue có định danh từng mục, shuffle/repeat, lưu/phục hồi tạm dừng, thư viện yêu thích/lịch sử/playlist cục bộ, settings DataStore, lời LRCLIB, tốc độ/âm lượng/bỏ lặng/hẹn giờ và tải offline Media3. Mức kiểm từng phần xem nhật ký; đây chưa phải toàn bộ phạm vi.
-- Chưa có account/sync Google, Home/album/nghệ sĩ đầy đủ hoặc toàn bộ plugin nâng cao. Không coi thư viện cục bộ là cập nhật tài khoản Google.
+- Đã triển khai queue có định danh từng mục, shuffle/repeat, lưu/phục hồi tạm dừng, thư viện yêu thích/lịch sử/playlist cục bộ, settings DataStore, lời LRCLIB, tốc độ/âm lượng/bỏ lặng/hẹn giờ, tăng âm trầm/nén âm thanh, bỏ đoạn không phải nhạc (SponsorBlock), chọn chất lượng âm thanh và tải offline Media3. Mức kiểm từng phần xem nhật ký; đây chưa phải toàn bộ phạm vi.
+- Đã có ở chế độ khách: Trang chủ theo tâm trạng, Khám phá, trang album/nghệ sĩ/playlist, tìm theo loại kèm gợi ý, tự phát tiếp (radio), bài liên quan, giao diện theo bố cục YouTube Music. Nội dung nguồn theo ngôn ngữ Việt/Anh của app.
+- Chưa có account/sync Google hoặc toàn bộ plugin nâng cao. Không coi thư viện cục bộ là cập nhật tài khoản Google.
 - Chủ dự án cho phép dùng extractor GPL và phát hành app kết hợp theo GPL-3.0-or-later; giữ notices MIT của phần kế thừa, xem [NOTICE.md](NOTICE.md).
-- Thiết bị đã xác nhận: Redmi Note 11S. Android/HyperOS/MIUI và máy thật kết nối ADB chưa xác nhận. Dải hỗ trợ vẫn là Android 8.0/API 26 trở lên, không khóa layout theo riêng model này.
+- Thiết bị đã xác nhận: Redmi Note 11S (2201117SG), Android 13, HyperOS 1.0, arm64; đã cài bản QA qua ADB không dây ngày 18/12/2026. Dải hỗ trợ vẫn là Android 8.0/API 26 trở lên, không khóa layout theo riêng model này.
 
 ## Hướng triển khai
 
@@ -41,8 +42,8 @@ Không giả định SDK/API công khai cung cấp đủ dữ liệu, quyền tr
 | Hướng màn hình | Dọc và ngang |
 | Kích thước | Thiết kế cho cửa sổ phone/tablet; kiểm thử theo kích thước khả dụng |
 | Model | Redmi Note 11S (chủ dự án xác nhận ngày 17/12/2026) |
-| RAM, ABI trên máy dùng thực tế | Chưa đọc từ thiết bị |
-| Android, HyperOS/MIUI | Chưa xác nhận |
+| RAM, ABI trên máy dùng thực tế | arm64-v8a; RAM chưa đọc |
+| Android, HyperOS/MIUI | Android 13, HyperOS 1.0 |
 | minSdk, targetSdk | Mặc định phát triển: minSdk 26, compile/targetSdk 36; xác minh model Xiaomi trước phân phối |
 | Phân phối | Trước mắt phục vụ bản dùng cá nhân; chưa quyết định Play Store hay cơ chế update |
 

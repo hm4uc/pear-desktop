@@ -6,11 +6,11 @@ Project Gradle ở root nhánh `android`; không còn Electron/Node/Vite/website
 
 | Module | Phần đã có | Phụ thuộc nội bộ |
 | --- | --- | --- |
-| app | Composition root, AppCompatActivity/Compose, ViewModel và UI search/library/downloads/settings/player | domain, data, storage, playback |
-| core:domain | Kotlin/JVM: catalog, playback/session, library, settings, downloads, lyrics và VolumeCurve | Không module khác |
-| core:data | Kotlin/JVM: YouTubeMusicSource, NewPipeStreamResolver, LrcLyricsParser và LrcLibLyricsProvider | domain |
+| app | Composition root, AppCompatActivity/Compose, ViewModel và UI shell/browse/search/library/downloads/settings/player | domain, data, storage, playback |
+| core:domain | Kotlin/JVM: catalog, browse, playback/session, đoạn bỏ qua, library, settings, downloads, lyrics và VolumeCurve | Không module khác |
+| core:data | Kotlin/JVM: YouTubeMusicSource, BrowseParser, NewPipeStreamResolver, LrcLyricsParser, LrcLibLyricsProvider và SponsorBlockSegments | domain |
 | core:storage | Android library: Room, schema/migrations và DataStore | domain |
-| core:playback | Android library: MediaSessionService/controller, DownloadService/manager, cache và resolver bridge | domain |
+| core:playback | Android library: MediaSessionService/controller, AudioEffectsProcessor, DownloadService/manager, cache và resolver bridge | domain |
 
 Data dùng OkHttp, kotlinx.serialization và NewPipeExtractor, vẫn là JVM. Storage là platform adapter riêng vì Room/DataStore cần Android; dùng một instance database ở composition root. Domain dùng Coroutines/Flow thuần JVM. Chưa có token store hay account adapter. Không thêm module chỉ để chuyển tiếp getter.
 
@@ -29,6 +29,10 @@ flowchart TD
 Domain không biết Android, Compose, Media3, HTTP DTO, database hay app. Contract nghiệp vụ đặt ở domain; implementation ở ngoài. Track chỉ chứa định danh/metadata, không chứa URL audio tạm, headers hoặc secrets. SearchCursor gắn query/source, che token khi chuyển thành chuỗi. LyricsParser trả model domain.
 
 UI ở `app/.../feature/` dùng domain/UI state, không import data/storage/playback/Media3. PearApplication là điểm tạo implementation. SearchViewModel debounce 350ms, hủy task cũ và dùng generation để kết quả muộn không ghi đè query mới; phân trang giữ dữ liệu khi lỗi, chống trùng ID và không trộn query.
+
+`MusicBrowse` là port cho duyệt danh mục khách: trang (Home, Explore, album, nghệ sĩ, playlist), tìm theo loại, gợi ý và radio. YouTubeMusicSource implement cả MusicCatalog và MusicBrowse; BrowseParser ánh xạ cây renderer sang BrowsePage và bỏ qua renderer lạ. Ngôn ngữ nội dung lấy từ app ở mỗi request (hl), BrowseViewModel bỏ cache khi ngôn ngữ đổi.
+
+PlayViewModel sở hữu chính sách tự phát tiếp: phát một bài, chờ session xác nhận hàng đợi chỉ có bài đó rồi mới nối radio bằng appendToQueue. Tắt autoplay trong cài đặt hoặc ở hàng đợi thì không nối. Hàng đợi vẫn chỉ có một nơi sở hữu là session.
 
 ## Chốt tự động
 
@@ -62,6 +66,12 @@ Media3Downloads cùng module playback sở hữu DownloadManager/DownloadService
 LrcLibLyricsProvider là client đọc riêng, có User-Agent nhận diện, request tuần tự/throttle và tôn trọng Retry-After. So duration để tránh gắn nhầm bản thu, phân biệt synchronized/plain/instrumental/not found. Không xuất bản lyrics và không đóng gói lyrics lấy từ dịch vụ vào APK/source. ViewModel cô lập bài cũ; UI lấy thời gian từ cùng playback session. Probe chỉ log counts/availability.
 
 VolumeCurve được áp dụng đúng một lần khi chuyển mức volume UI sang amplitude; speed và skip silence đi qua cùng owner. Sleep/skip silence dùng custom SessionCommand, không gọi ExoPlayer từ feature UI. Network/storage có cancellation, timeout và retry giới hạn; secrets không đi vào UI/domain/log. Debug và release cùng logic; debug tách appId.
+
+Hiệu ứng âm thanh (bass booster, compressor) là AudioEffectsProcessor trong DefaultAudioSink của chính ExoPlayer ở PlaybackSessionService, nên áp dụng cho stream và bài đã tải; DSP thuần Kotlin ở AudioEffects.kt có unit test JVM. Cờ hiệu ứng là tùy chọn toàn app trong UserPreferences: UI chỉ ghi DataStore, service đọc flow qua PlaybackDependencies.userPreferences và đặt cờ volatile; không có custom SessionCommand riêng. Processor luôn active với PCM 16-bit/float và chuyển nguyên dữ liệu khi cả hai tắt.
+
+Bỏ đoạn không phải nhạc: domain có SkipSegment/SkipSegmentProvider và SkipSegments.merge/skipTarget; SponsorBlockSegments ở data gọi endpoint hash-prefix (không gửi videoId), 404 là không có đoạn, lỗi khác ném IOException. Service lấy đoạn khi đổi bài hoặc bật tùy chọn, rồi kiểm vị trí mỗi 250 ms khi đang phát; lỗi/offline nghĩa là không bỏ gì. Chất lượng âm thanh: NewPipeStreamResolver nhận cờ lowBitrate, cache theo videoId + chất lượng; composition root đọc AudioQuality trên loader thread và dùng ConnectivityManager.isActiveNetworkMetered cho AUTO. Tùy chọn áp dụng từ lần resolve tiếp theo.
+
+BrowseParser đọc continuation của chính danh sách bài. Nút danh mục mang màu vạch (ARGB) và CategoryIcon trung lập từ adapter, UI không đọc browseId để chọn icon. BrowseViewModel giữ trang đã tải khi lỗi và nối kết quả theo thứ tự, kể cả bài trùng. UI nhận loại bộ sưu tập từ adapter qua BrowsePage. MusicLibrary.setFavorites cập nhật nhiều bài trong một transaction Room theo cặp sourceId/trackId. Bộ chọn đầu ra chỉ mở giao diện hệ thống và MediaSession tiếp tục sở hữu playback.
 
 ## Toolchain và nguồn cập nhật
 

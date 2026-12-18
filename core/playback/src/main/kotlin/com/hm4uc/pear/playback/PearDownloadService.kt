@@ -1,5 +1,7 @@
 package com.hm4uc.pear.playback
 
+import androidx.media3.common.util.UnstableApi
+
 import android.app.Notification
 import android.app.PendingIntent
 import android.content.Intent
@@ -10,6 +12,7 @@ import androidx.media3.exoplayer.offline.DownloadService
 import androidx.media3.exoplayer.scheduler.PlatformScheduler
 import androidx.media3.exoplayer.scheduler.Scheduler
 
+@androidx.annotation.OptIn(UnstableApi::class)
 class PearDownloadService : DownloadService(1002, 1_000, "music_downloads", R.string.download_channel_name, 0) {
   override fun getDownloadManager(): DownloadManager = (application as PlaybackDependencies).offlineMedia.manager
   override fun getScheduler(): Scheduler = PlatformScheduler(this, 1003)

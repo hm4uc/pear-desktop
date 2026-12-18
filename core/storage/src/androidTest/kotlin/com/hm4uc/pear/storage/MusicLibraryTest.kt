@@ -47,6 +47,12 @@ class MusicLibraryTest {
       library.setFavorite(track, false)
       assertEquals(0, library.snapshots.first().favorites.size)
       assertEquals(1, library.snapshots.first().history.size)
+      val other = track.copy(sourceId = "another-source")
+      library.setFavorites(listOf(track, track, other), true)
+      library.setFavorites(listOf(track, other), true)
+      assertEquals(setOf(track.sourceId, other.sourceId), library.snapshots.first().favorites.map { it.sourceId }.toSet())
+      library.setFavorites(listOf(track, track), false)
+      assertEquals(other, library.snapshots.first().favorites.single())
       library.clearHistory()
       assertEquals(0, library.snapshots.first().history.size)
     } finally {

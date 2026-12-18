@@ -2,6 +2,8 @@ package com.hm4uc.pear.playback
 
 import com.hm4uc.pear.domain.playback.PlaybackSessionStore
 import com.hm4uc.pear.domain.library.MusicLibrary
+import com.hm4uc.pear.domain.playback.SkipSegmentProvider
+import com.hm4uc.pear.domain.settings.UserPreferencesStore
 
 /** Adapter contract. HTTP headers and temporary URLs stay outside domain and UI. */
 data class PlaybackSource(val uri: String, val headers: Map<String, String> = emptyMap()) {
@@ -19,4 +21,6 @@ interface PlaybackDependencies {
   val playbackSessionStore: PlaybackSessionStore
   val musicLibrary: MusicLibrary
   val offlineMedia: Media3Downloads
+  val userPreferences: UserPreferencesStore
+  val skipSegments: SkipSegmentProvider
 }

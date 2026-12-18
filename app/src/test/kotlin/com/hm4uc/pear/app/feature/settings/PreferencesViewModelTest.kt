@@ -1,6 +1,7 @@
 package com.hm4uc.pear.app.feature.settings
 
 import com.hm4uc.pear.domain.settings.AppLanguage
+import com.hm4uc.pear.domain.settings.AudioQuality
 import com.hm4uc.pear.domain.settings.ThemeMode
 import com.hm4uc.pear.domain.settings.UserPreferences
 import com.hm4uc.pear.domain.settings.UserPreferencesStore
@@ -34,6 +35,11 @@ class PreferencesViewModelTest {
       override suspend fun setTheme(theme: ThemeMode) { throw IOException("Disk failure") }
       override suspend fun setLanguage(language: AppLanguage) { preferences.value = preferences.value.copy(language = language) }
       override suspend fun setDownloadsWifiOnly(enabled: Boolean) { preferences.value = preferences.value.copy(downloadsWifiOnly = enabled) }
+      override suspend fun setAutoplay(enabled: Boolean) { preferences.value = preferences.value.copy(autoplay = enabled) }
+      override suspend fun setAudioQuality(quality: AudioQuality) { preferences.value = preferences.value.copy(audioQuality = quality) }
+      override suspend fun setBassBoost(enabled: Boolean) { preferences.value = preferences.value.copy(bassBoost = enabled) }
+      override suspend fun setAudioCompressor(enabled: Boolean) { preferences.value = preferences.value.copy(audioCompressor = enabled) }
+      override suspend fun setSkipNonMusicSegments(enabled: Boolean) { preferences.value = preferences.value.copy(skipNonMusicSegments = enabled) }
     }
     val model = PreferencesViewModel(store)
     runCurrent()

@@ -4,6 +4,7 @@ import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.hm4uc.pear.domain.settings.AppLanguage
+import com.hm4uc.pear.domain.settings.AudioQuality
 import com.hm4uc.pear.domain.settings.ThemeMode
 import com.hm4uc.pear.domain.settings.UserPreferences
 import java.io.File
@@ -30,10 +31,18 @@ class UserPreferencesStoreTest {
       val first = DataStoreUserPreferences(PreferenceDataStoreFactory.create(scope = scope) { file })
       first.setTheme(ThemeMode.DARK)
       first.setLanguage(AppLanguage.VIETNAMESE)
+      first.setAudioQuality(AudioQuality.DATA_SAVER)
+      first.setBassBoost(true)
+      first.setAudioCompressor(true)
+      first.setSkipNonMusicSegments(true)
       scope.coroutineContext[Job]!!.cancelAndJoin()
       scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
       val reopened = DataStoreUserPreferences(PreferenceDataStoreFactory.create(scope = scope) { file })
-      assertEquals(UserPreferences(ThemeMode.DARK, AppLanguage.VIETNAMESE), reopened.preferences.first())
+      assertEquals(
+        UserPreferences(ThemeMode.DARK, AppLanguage.VIETNAMESE, audioQuality = AudioQuality.DATA_SAVER, bassBoost = true,
+          audioCompressor = true, skipNonMusicSegments = true),
+        reopened.preferences.first(),
+      )
     } finally {
       scope.coroutineContext[Job]!!.cancelAndJoin()
       file.delete()

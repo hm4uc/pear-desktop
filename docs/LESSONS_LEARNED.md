@@ -34,6 +34,12 @@ Override LocalContext trong Compose không đủ cho popup/dialog có owner cont
 
 Ở font 200%, nhãn bottom navigation bốn tab có thể bị tách giữa từ. Kiểm ảnh thực tế, chuyển navigation sang icon có content description khi font lớn và giữ nội dung cuộn được. DownloadManager phải khởi tạo yêu cầu mạng không tính phí trước khi đọc DataStore; chỉ áp dụng tùy chọn cho phép mạng khác sau khi đọc thành công.
 
+### 18/12/2026 — Khóa file build và đọc vị trí phát qua dumpsys
+
+Trên Windows, build báo `classes.jar ... being used by another process` ở `bundleLibCompileToJarDebug` dù chờ và chạy lại. Restart Manager (RmGetList) chỉ ra người giữ file là một Gradle daemon cũ có tiến trình cha đã thoát; dừng đúng PID đó (sau khi chủ dự án đồng ý) thì build đạt. Xác định tiến trình giữ file trước, không dừng hàng loạt java/daemon của IDE.
+
+`dumpsys media_session` in `position` tại mốc `updated`, không phải vị trí hiện tại. Khi đo bằng ADB, tính position + (uptime − updated) × speed; đọc thẳng `position` có thể tưởng nhầm player đứng yên.
+
 ## Cách thêm bài học mới
 
 Ghi ngày, triệu chứng, bằng chứng/nguyên nhân, giải pháp tổng quát, phạm vi áp dụng và cách kiểm chứng. Chỉ đưa nhận định chưa tái hiện vào mục giả thuyết trong nhật ký, không biến thành luật cứng.

@@ -14,6 +14,7 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -22,6 +23,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -30,6 +32,9 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -48,7 +53,8 @@ fun LyricsPanel(controller: PlaybackController, model: LyricsViewModel, modifier
   }
   val result = state.result
   val lyrics = (result as? LyricsResult.Found)?.lyrics
-  val lines = remember(lyrics?.synced) { lyrics?.synced?.lines.orEmpty().filter { it.text.isNotBlank() } }
+  val lines = lyrics?.synced?.lines.orEmpty()
+  var timestamps by rememberSaveable { mutableStateOf(false) }
   val active = lines.indexOfLast { it.timeMs <= playback.positionMs }
   var follow by remember(track?.sourceId, track?.id, lines) { mutableStateOf(true) }
   val list = rememberLazyListState()
@@ -67,23 +73,42 @@ fun LyricsPanel(controller: PlaybackController, model: LyricsViewModel, modifier
   Box(modifier.fillMaxSize().padding(horizontal = 24.dp)) {
     LazyColumn(Modifier.fillMaxSize().nestedScroll(gestures), state = list, verticalArrangement = Arrangement.spacedBy(8.dp)) {
       item(key = "header") {
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-          Text(stringResource(R.string.lyrics), style = MaterialTheme.typography.titleLarge)
+        Column(Modifier.padding(top = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
           Text(track?.title.orEmpty(), style = MaterialTheme.typography.titleMedium)
           if (state.loading) CircularProgressIndicator()
           if (lyrics != null) Text(stringResource(R.string.lyrics_attribution),
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+          if (lines.isNotEmpty()) FilterChip(selected = timestamps, onClick = { timestamps = !timestamps },
+            label = { Text(stringResource(R.string.lyric_timestamps)) })
         }
       }
       when (result) {
         is LyricsResult.Found -> when {
           result.lyrics.instrumental -> item { Text(stringResource(R.string.instrumental)) }
           lines.isNotEmpty() -> itemsIndexed(lines) { index, line ->
-            Text(line.text,
+            val current = index == active
+            val text = buildAnnotatedString {
+              if (timestamps) append("[${formatTime(line.timeMs)}] ")
+              when {
+                line.text.isBlank() -> append(stringResource(R.string.lyric_interlude))
+                current && line.words.isNotEmpty() -> {
+                  val prefixLength = length
+                  append(line.text)
+                  val word = line.words.lastOrNull { it.timeMs <= playback.positionMs }
+                  val start = word?.startIndex
+                  if (start != null && line.text.startsWith(word.text, start)) {
+                    addStyle(SpanStyle(fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary),
+                      prefixLength + start, prefixLength + start + word.text.length)
+                  }
+                }
+                else -> append(line.text)
+              }
+            }
+            Text(text,
               Modifier.fillMaxWidth().clickable(enabled = playback.canSeek, onClickLabel = seekLabel) { controller.seekTo(line.timeMs) }
                 .semantics { selected = index == active }.padding(vertical = 12.dp),
               style = MaterialTheme.typography.headlineSmall,
-              color = if (index == active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+              color = if (current && line.words.isEmpty()) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
             )
           }
           else -> item { Text(result.lyrics.plainText.orEmpty(), style = MaterialTheme.typography.bodyLarge) }

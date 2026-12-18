@@ -42,6 +42,8 @@ interface PlaybackController {
   fun resume()
   fun seekTo(positionMs: Long)
   fun enqueue(track: Track): QueueEntryId
+  fun playNext(track: Track): QueueEntryId
+  fun appendToQueue(tracks: List<Track>)
   fun selectEntry(id: QueueEntryId)
   fun removeEntry(id: QueueEntryId)
   fun moveEntry(id: QueueEntryId, toIndex: Int)

@@ -3,6 +3,7 @@ package com.hm4uc.pear.app.feature.settings
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.hm4uc.pear.domain.settings.AppLanguage
+import com.hm4uc.pear.domain.settings.AudioQuality
 import com.hm4uc.pear.domain.settings.ThemeMode
 import com.hm4uc.pear.domain.settings.UserPreferences
 import com.hm4uc.pear.domain.settings.UserPreferencesStore
@@ -26,6 +27,11 @@ class PreferencesViewModel(private val store: UserPreferencesStore) : ViewModel(
   fun setTheme(theme: ThemeMode) = save { store.setTheme(theme) }
   fun setLanguage(language: AppLanguage) = save { store.setLanguage(language) }
   fun setDownloadsWifiOnly(enabled: Boolean) = save { store.setDownloadsWifiOnly(enabled) }
+  fun setAutoplay(enabled: Boolean) = save { store.setAutoplay(enabled) }
+  fun setAudioQuality(quality: AudioQuality) = save { store.setAudioQuality(quality) }
+  fun setBassBoost(enabled: Boolean) = save { store.setBassBoost(enabled) }
+  fun setAudioCompressor(enabled: Boolean) = save { store.setAudioCompressor(enabled) }
+  fun setSkipNonMusicSegments(enabled: Boolean) = save { store.setSkipNonMusicSegments(enabled) }
   private fun save(write: suspend () -> Unit) {
     if (mutableState.value.saving) return
     viewModelScope.launch {

@@ -1,5 +1,7 @@
 package com.hm4uc.pear.playback
 
+import androidx.media3.common.util.UnstableApi
+
 import android.content.Context
 import android.net.Uri
 import android.os.Looper
@@ -45,6 +47,7 @@ import kotlinx.serialization.json.longOrNull
 import kotlinx.serialization.json.put
 
 /** DownloadIndex stores stable IDs and metadata. Signed URLs are resolved only when opening HTTP. */
+@androidx.annotation.OptIn(UnstableApi::class)
 class Media3Downloads(context: Context, resolver: PlaybackSourceResolver, preferences: UserPreferencesStore) : MusicDownloads {
   private val app = context.applicationContext
   private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)

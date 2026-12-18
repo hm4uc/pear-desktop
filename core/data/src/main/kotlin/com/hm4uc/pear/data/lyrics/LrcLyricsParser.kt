@@ -31,13 +31,20 @@ class LrcLyricsParser : LyricsParser {
       if (timestamps.isEmpty()) return@forEach
 
       val wordMatches = WORD_TIME.findAll(content).toList()
+      val untrimmedText = WORD_TIME.replace(content, "")
+      val lineText = untrimmedText.trim()
+      var removed = 0
+      val leading = untrimmedText.takeWhile(Char::isWhitespace).length
       val words = wordMatches.mapIndexed { index, match ->
         val end = wordMatches.getOrNull(index + 1)?.range?.first ?: content.length
-        LyricWord(timeMs(match), content.substring(match.range.last + 1, end).trim())
+        val segment = content.substring(match.range.last + 1, end)
+        val start = match.range.first - removed - leading + segment.takeWhile(Char::isWhitespace).length
+        removed += match.value.length
+        LyricWord(timeMs(match), segment.trim(), start.coerceAtLeast(0))
       }
-      val lineText = if (words.isEmpty()) content.trim() else words.joinToString(" ") { it.text }
       timestamps.forEach { time ->
-        lines += LyricLine(timeMs = time, durationMs = null, text = lineText, words = words)
+        val repeatedWords = if (time == timestamps.first()) words else words.map { it.copy(timeMs = it.timeMs + time - timestamps.first()) }
+        lines += LyricLine(timeMs = time, durationMs = null, text = lineText, words = repeatedWords)
       }
     }
 

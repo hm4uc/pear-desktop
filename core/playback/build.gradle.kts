@@ -20,6 +20,7 @@ dependencies {
   implementation(libs.coroutines.core)
   implementation(libs.serialization.json)
   implementation(libs.androidx.core)
+  testImplementation(libs.junit)
   androidTestImplementation(libs.android.test.runner)
   androidTestImplementation(libs.android.test.junit)
 }

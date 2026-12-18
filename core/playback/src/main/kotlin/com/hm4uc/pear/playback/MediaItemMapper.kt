@@ -1,5 +1,7 @@
 package com.hm4uc.pear.playback
 
+import androidx.media3.common.util.UnstableApi
+
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import android.net.Uri
@@ -8,6 +10,7 @@ import com.hm4uc.pear.domain.music.Track
 import com.hm4uc.pear.domain.playback.QueueEntry
 import com.hm4uc.pear.domain.playback.QueueEntryId
 
+@androidx.annotation.OptIn(UnstableApi::class)
 internal fun QueueEntry.toMediaItem(): MediaItem = MediaItem.Builder()
   .setMediaId(id.value)
   .setUri(Uri.Builder().scheme("pear").authority(track.sourceId).appendPath(track.id).build())

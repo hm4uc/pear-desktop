@@ -1,5 +1,13 @@
 package com.hm4uc.pear.playback
 
+import androidx.media3.common.util.UnstableApi
+import android.content.Context
+import androidx.media3.exoplayer.DefaultRenderersFactory
+import androidx.media3.exoplayer.audio.AudioSink
+import androidx.media3.exoplayer.audio.DefaultAudioSink
+import com.hm4uc.pear.domain.playback.SkipSegments
+import kotlinx.coroutines.flow.catch
+
 import android.app.PendingIntent
 import android.content.Intent
 import androidx.media3.common.AudioAttributes
@@ -9,6 +17,7 @@ import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
 import androidx.media3.session.SessionCommand
+import androidx.media3.session.SessionError
 import androidx.media3.session.SessionResult
 import android.os.Bundle
 import android.os.SystemClock
@@ -37,6 +46,7 @@ import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.receiveAsFlow
 
+@androidx.annotation.OptIn(UnstableApi::class)
 @OptIn(FlowPreview::class)
 class PlaybackSessionService : MediaSessionService() {
   private var session: MediaSession? = null
@@ -51,11 +61,23 @@ class PlaybackSessionService : MediaSessionService() {
   private var playbackStorageFailed = false
   private var historyStorageFailed = false
   private var sleepJob: Job? = null
+  private val effects = AudioEffectsProcessor()
+  private var preferencesJob: Job? = null
+  private var skipNonMusic = false
+  private var segmentsJob: Job? = null
 
   override fun onCreate() {
     super.onCreate()
     val dependencies = application as PlaybackDependencies
-    val player = ExoPlayer.Builder(this)
+    val renderers = object : DefaultRenderersFactory(this) {
+      override fun buildAudioSink(context: Context, enableFloatOutput: Boolean, enableAudioOutputPlaybackParams: Boolean): AudioSink =
+        DefaultAudioSink.Builder(context)
+          .setEnableFloatOutput(enableFloatOutput)
+          .setEnableAudioOutputPlaybackParameters(enableAudioOutputPlaybackParams)
+          .setAudioProcessors(arrayOf(effects))
+          .build()
+    }
+    val player = ExoPlayer.Builder(this, renderers)
       .setMediaSourceFactory(DefaultMediaSourceFactory(dependencies.offlineMedia.playbackDataSourceFactory))
       .setAudioAttributes(
         AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MUSIC).build(),
@@ -77,7 +99,7 @@ class PlaybackSessionService : MediaSessionService() {
             }
             SET_SLEEP_TIMER -> {
               val duration = args.getLong("durationMs")
-              if (duration !in 0..86_400_000) return Futures.immediateFuture(SessionResult(SessionResult.RESULT_ERROR_BAD_VALUE))
+              if (duration !in 0..86_400_000) return Futures.immediateFuture(SessionResult(SessionError.ERROR_BAD_VALUE))
               sleepJob?.cancel()
               mediaSession.setSessionExtras(Bundle(mediaSession.sessionExtras).apply {
                 putLong("sleepDeadlineElapsedMs", if (duration == 0L) 0 else SystemClock.elapsedRealtime() + duration)
@@ -156,6 +178,7 @@ class PlaybackSessionService : MediaSessionService() {
       }
       override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
         if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT) lastRecordedEntry = null
+        watchSkipSegments(player)
       }
       override fun onPlayerError(error: PlaybackException) {
         player.currentMediaItem?.toQueueEntry()?.track?.id?.let(dependencies.playbackSourceResolver::invalidate)
@@ -209,6 +232,44 @@ class PlaybackSessionService : MediaSessionService() {
         if (player.isPlaying) checkpoint(player)
       }
     }
+    // App-wide effect settings, like the desktop plugins' config; unreadable settings leave every effect off.
+    preferencesJob = scope.launch {
+      dependencies.userPreferences.preferences.catch { }.collect { preferences ->
+        effects.bassBoost = preferences.bassBoost
+        effects.compressor = preferences.audioCompressor
+        if (skipNonMusic != preferences.skipNonMusicSegments) {
+          skipNonMusic = preferences.skipNonMusicSegments
+          watchSkipSegments(player)
+        }
+      }
+    }
+  }
+
+  /**
+   * Jumps over community-marked non-music parts of the current track, like the desktop sponsorblock plugin's
+   * timeupdate check. Lookup failures (offline, server errors) mean nothing is skipped.
+   */
+  private fun watchSkipSegments(player: Player) {
+    segmentsJob?.cancel()
+    val trackId = player.currentMediaItem?.toQueueEntry()?.track?.id
+    if (!skipNonMusic || trackId == null) return
+    val provider = (application as PlaybackDependencies).skipSegments
+    segmentsJob = scope.launch {
+      val segments = try {
+        provider.segments(trackId)
+      } catch (cancelled: CancellationException) {
+        throw cancelled
+      } catch (_: Exception) {
+        emptyList()
+      }
+      while (isActive && segments.isNotEmpty()) {
+        if (player.isPlaying) SkipSegments.skipTarget(segments, player.currentPosition)?.let { target ->
+          val duration = player.duration
+          player.seekTo(if (duration == C.TIME_UNSET) target else minOf(target, duration))
+        }
+        delay(250)
+      }
+    }
   }
 
   private fun checkpoint(player: Player) {
@@ -247,6 +308,8 @@ class PlaybackSessionService : MediaSessionService() {
   override fun onDestroy() {
     checkpointJob?.cancel()
     sleepJob?.cancel()
+    preferencesJob?.cancel()
+    segmentsJob?.cancel()
     restoreJob?.cancel()
     ready.cancel(false)
     session?.player?.let(::checkpoint)

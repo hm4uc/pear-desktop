@@ -50,6 +50,7 @@ class LibraryViewModel(private val repository: MusicLibrary) : ViewModel() {
   }
   fun dismissError() { mutableState.value = mutableState.value.copy(error = null) }
   fun setFavorite(track: Track, favorite: Boolean) = perform { repository.setFavorite(track, favorite) }
+  fun setFavorites(tracks: List<Track>, favorite: Boolean) = perform { repository.setFavorites(tracks, favorite) }
   fun clearHistory() = perform { repository.clearHistory() }
   fun createPlaylist(name: String, onCreated: (String) -> Unit = {}) = perform {
     val id = repository.createPlaylist(name)

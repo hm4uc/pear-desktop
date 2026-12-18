@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AlertDialog
@@ -30,31 +31,39 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.hm4uc.pear.app.R
+import com.hm4uc.pear.app.feature.common.Artwork
 import com.hm4uc.pear.domain.downloads.DownloadStatus
 import com.hm4uc.pear.domain.music.Track
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun DownloadsScreen(model: DownloadsViewModel, onPlay: (Track) -> Unit, modifier: Modifier = Modifier) {
+fun DownloadsScreen(model: DownloadsViewModel, onPlay: (Track) -> Unit, modifier: Modifier = Modifier, header: @Composable () -> Unit = {}) {
   val state by model.state.collectAsStateWithLifecycle()
   val error by model.actionError.collectAsStateWithLifecycle()
   var removing by rememberSaveable { mutableStateOf<String?>(null) }
   val context = LocalContext.current
-  LazyColumn(modifier.fillMaxSize().padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+  val side = Modifier.padding(horizontal = 16.dp)
+  LazyColumn(modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+    item { header() }
     item {
-      Spacer(Modifier.height(12.dp))
-      Text(stringResource(R.string.downloads), style = MaterialTheme.typography.headlineMedium)
-      if (state.storageError || error) {
-        Text(stringResource(R.string.download_error), color = MaterialTheme.colorScheme.error)
-        TextButton(onClick = model::refresh) { Text(stringResource(R.string.retry)) }
+      Column(side) {
+        if (state.storageError || error) {
+          Text(stringResource(R.string.download_error), color = MaterialTheme.colorScheme.error)
+          TextButton(onClick = model::refresh) { Text(stringResource(R.string.retry)) }
+        }
+        if (state.waitingForNetwork) Text(stringResource(R.string.download_waiting_network))
+        if (state.items.isEmpty()) Text(stringResource(R.string.no_downloads))
       }
-      if (state.waitingForNetwork) Text(stringResource(R.string.download_waiting_network))
-      if (state.items.isEmpty()) Text(stringResource(R.string.no_downloads))
     }
     items(state.items, key = { it.id }) { item ->
-      Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(item.track?.title ?: stringResource(R.string.unknown_download), style = MaterialTheme.typography.titleMedium)
-        item.track?.artist?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
+      Column(side, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+          Artwork(item.track?.artworkUrl, Modifier.size(48.dp))
+          Column(Modifier.weight(1f)) {
+            Text(item.track?.title ?: stringResource(R.string.unknown_download), style = MaterialTheme.typography.bodyLarge)
+            item.track?.artist?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+          }
+        }
         Text(stringResource(when (item.status) {
           DownloadStatus.QUEUED -> R.string.download_queued
           DownloadStatus.DOWNLOADING -> R.string.download_active

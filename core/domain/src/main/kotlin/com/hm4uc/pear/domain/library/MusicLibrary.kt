@@ -17,7 +17,9 @@ data class LibrarySnapshot(
 interface MusicLibrary {
   val snapshots: Flow<LibrarySnapshot>
   fun playlist(id: String): Flow<LocalPlaylist?>
-  suspend fun setFavorite(track: Track, favorite: Boolean)
+  suspend fun setFavorite(track: Track, favorite: Boolean) = setFavorites(listOf(track), favorite)
+  /** Applies one choice to the supplied songs as a single library change. */
+  suspend fun setFavorites(tracks: List<Track>, favorite: Boolean)
   suspend fun recordPlayed(track: Track)
   suspend fun clearHistory()
   suspend fun createPlaylist(name: String): String

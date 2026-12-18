@@ -52,6 +52,14 @@ class PlaybackQueueTest {
       playback.removeEntry(second)
       await("remove") { it.queue.size == 2 }
       assertEquals(listOf(first, third), playback.state.value.queue.map { it.id })
+      val upNext = playback.playNext(song.copy(id = "wxyzabcdefg"))
+      await("play next") { it.queue.any { entry -> entry.id == upNext } }
+      assertEquals(listOf(first, upNext, third), playback.state.value.queue.map { it.id })
+      playback.appendToQueue(listOf(song, song))
+      await("append") { it.queue.size == 5 }
+      assertEquals(listOf(first, upNext, third), playback.state.value.queue.take(3).map { it.id })
+      (playback.state.value.queue.drop(3).map { it.id } + upNext).forEach { playback.removeEntry(it) }
+      await("back to two entries") { it.queue.size == 2 }
       playback.setShuffle(true)
       playback.setRepeatMode(RepeatMode.ONE)
       await("modes") { it.shuffle && it.repeatMode == RepeatMode.ONE }

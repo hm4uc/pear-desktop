@@ -54,7 +54,7 @@ internal abstract class LibraryDao {
   @Query("SELECT * FROM playlists WHERE id=:id")
   abstract fun playlist(id: String): Flow<PlaylistRow?>
   @Upsert abstract suspend fun putTrack(track: LibraryTrackRow)
-  @Insert(onConflict = OnConflictStrategy.REPLACE) abstract suspend fun putFavorite(favorite: FavoriteRow)
+  @Insert(onConflict = OnConflictStrategy.IGNORE) abstract suspend fun putFavorite(favorite: FavoriteRow)
   @Query("DELETE FROM favorites WHERE sourceId=:source AND trackId=:track")
   abstract suspend fun removeFavorite(source: String, track: String)
   @Query("SELECT playCount FROM history WHERE sourceId=:source AND trackId=:track")
@@ -73,9 +73,15 @@ internal abstract class LibraryDao {
   abstract suspend fun updateOrdinal(id: String, entryId: String, ordinal: Int)
 
   @Transaction
-  open suspend fun favorite(track: LibraryTrackRow, selected: Boolean, now: Long) {
-    putTrack(track)
-    if (selected) putFavorite(FavoriteRow(track.sourceId, track.trackId, now)) else removeFavorite(track.sourceId, track.trackId)
+  open suspend fun favorite(tracks: List<LibraryTrackRow>, selected: Boolean, now: Long) {
+    for (track in tracks) {
+      if (selected) {
+        putTrack(track)
+        putFavorite(FavoriteRow(track.sourceId, track.trackId, now))
+      } else {
+        removeFavorite(track.sourceId, track.trackId)
+      }
+    }
   }
   @Transaction
   open suspend fun played(track: LibraryTrackRow, now: Long) {

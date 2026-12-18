@@ -1,6 +1,6 @@
 # Thiết kế giao diện Android
 
-Phạm vi: giao diện Android trong `app/`; nhánh này không còn mã Electron. Bối cảnh và thiết bị: [PRODUCT.md](PRODUCT.md). Hiện có Tìm kiếm, Thư viện cục bộ, Tải xuống và Cài đặt; mini player, Now Playing, queue, lyrics và audio controls dùng cùng phiên phát. Navigation rail từ 600dp; từ 840dp bố trí nội dung và player cạnh nhau. Cửa sổ hẹp mở player bằng sheet, chiều cao thấp giảm artwork. Home/album/nghệ sĩ chưa triển khai.
+Phạm vi: giao diện Android trong `app/`; nhánh này không còn mã Electron. Bối cảnh và thiết bị: [PRODUCT.md](PRODUCT.md). Bố cục theo cách YouTube Music tổ chức nội dung, giữ tên và nhận diện Pear, không dùng logo hay tài sản của YouTube. Có Trang chủ, Khám phá, Thư viện; Tìm kiếm và Cài đặt mở từ thanh trên; trang album, nghệ sĩ, playlist; mini player, Now Playing toàn màn, tiếp theo/lời/liên quan và menu bài hát. Tất cả dùng cùng phiên phát.
 
 ## Ưu tiên trải nghiệm
 
@@ -14,19 +14,23 @@ Phạm vi: giao diện Android trong `app/`; nhánh này không còn mã Electro
 
 | Không gian cửa sổ | Bố cục |
 | --- | --- |
-| Hẹp | Bottom navigation, danh sách một pane, mini player nằm trên navigation; mở Now Playing toàn màn |
-| Rộng | Navigation rail; có thể bố trí danh sách và chi tiết/Now Playing cạnh nhau |
-| Ngang, chiều cao thấp | Ưu tiên nút phát và timeline; giảm artwork trước khi làm mất điều khiển |
+| Hẹp | Bottom navigation ba tab; mini player nằm trên navigation; Now Playing toàn màn, bìa ở trên và điều khiển ở dưới |
+| Rộng (từ 600dp) | Navigation rail; Now Playing đặt bìa và điều khiển cạnh nhau khi cửa sổ ngang |
+| Chiều cao dưới 280dp | Mini player một dòng; Now Playing đưa hàng phát/tạm dừng lên đầu; thanh trên và hàng chip cuộn cùng nội dung |
 | Split-screen, thay đổi kích thước | Chuyển layout theo cửa sổ khả dụng, giữ bài phát, hàng đợi và trạng thái màn |
 
 Quyết định theo window size class và chiều cao thực tế, không theo tên hãng/model hay pixel vật lý. Dọc không đồng nghĩa luôn hẹp; ngang không đồng nghĩa luôn tablet. Xử lý system bars, cutout, bàn phím, gesture insets và display scaling.
 
-Redmi Note 11S là máy tham chiếu; không khóa kích thước hoặc orientation theo model. Trình tự Back: đóng lớp phủ → về Tìm kiếm từ tab khác → hành vi Back hệ thống; không tạo player thứ hai khi mở Now Playing. Khi font scale vượt 130%, navigation dùng icon có tên trợ năng để tránh nhãn bị tách giữa từ; chữ nội dung tiếp tục theo font hệ thống và cuộn được.
+Redmi Note 11S là máy tham chiếu; không khóa kích thước hoặc orientation theo model. Trình tự Back: đóng lớp phủ (menu, sheet, Now Playing) → đóng trang đang chồng (tìm kiếm, cài đặt, album/nghệ sĩ) → về Trang chủ → Back hệ thống; không tạo player thứ hai khi mở Now Playing. Khi font scale vượt 130%, navigation dùng icon có tên trợ năng; nhãn tab của player xuống dòng thay vì bị cắt; khi bàn phím mở, mini player và bottom bar ẩn.
+
+Cài đặt chia nhóm như YouTube Music: Phát lại, Hiệu ứng âm thanh, Tải xuống, Giao diện, Giới thiệu; mỗi hàng có tên và mô tả ngắn, công tắc ở cuối. Hiệu ứng âm thanh cũng có trong bảng Âm thanh của Now Playing và dùng chung một trạng thái đã lưu. Nút danh mục ở Khám phá hiện icon và vạch màu do nguồn cung cấp. Kệ Nghe lại ở Trang chủ chỉ cập nhật khi trang được tải/làm mới, không chèn vào đầu danh sách lúc người dùng vừa chọn bài.
+
+Trang album/playlist dùng màu ảnh bìa và chuyển sang bố cục bìa bên trái khi vùng nội dung rộng từ 520dp. Nút trái tim tác động đến các bài trong thư viện trên thiết bị. Với danh sách còn trang tiếp theo, tải hết các trang để hiện nút. Bảng lời cho bật mốc thời gian, hiển thị đoạn nhạc dạo và nhấn mạnh từ đang hát nếu nguồn có thời điểm từng từ.
 
 ## Design system
 
-- Định nghĩa tập trung token ngữ nghĩa: background, surface, elevatedSurface, textPrimary, textSecondary, accent, border, error, success, focus; có light/dark. Component không tự chọn màu rải rác.
-- Spacing theo thang dp thống nhất (4, 8, 12, 16, 24, 32 là điểm khởi đầu), chữ dùng sp và hỗ trợ font scale hệ thống. Chưa chốt màu thương hiệu mới.
+- Token ngữ nghĩa tập trung ở `designsystem/PearTheme.kt`: nền gần đen, chữ trắng, nút chính trắng, đỏ chỉ cho tiến trình phát; có light/dark, mặc định tối. Không dùng dynamic color. Now Playing nhuốm màu chủ đạo của bìa. Component không tự chọn màu rải rác.
+- Spacing theo thang dp thống nhất (4, 8, 12, 16, 24, 32 là điểm khởi đầu), chữ dùng sp và hỗ trợ font scale hệ thống.
 - Vùng chạm tối thiểu 48dp theo quy ước dự án; icon có thể nhỏ hơn nhưng hit target và khoảng cách phải đủ. Seek bar không xung đột gesture quay lại của hệ thống.
 - Text bài hát/nghệ sĩ dài được xử lý rõ bằng wrap hoặc ellipsis phù hợp; không marquee mặc định mọi hàng.
 - Artwork có tỷ lệ và placeholder ổn định, resize/cache theo kích thước hiển thị; không decode ảnh full size cho từng hàng danh sách.

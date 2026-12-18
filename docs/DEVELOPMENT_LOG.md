@@ -2,6 +2,41 @@
 
 Mục mới nhất ở trên. Mỗi mục ngắn, đủ truy lại quyết định và kiểm chứng; mô tả hiện hành vẫn nằm trong tài liệu chuyên đề.
 
+## 18/12/2026 — Hiệu ứng âm thanh, bỏ đoạn không phải nhạc, chất lượng và chỉnh giao diện
+
+- Chủ dự án yêu cầu tiếp tục phần đang dở, port tính năng desktop tương ứng sang Android và chỉnh giao diện gần YouTube Music; chỉ làm Android. Điểm xuất phát: build/test đạt, phần dở là opt-in UnstableApi để `lintDebug` toàn module đạt — nay đã đạt.
+- Port từ desktop (baseline 5ef196ff050c): equalizer preset bass-booster và audio-compressor thành AudioEffectsProcessor trong audio sink Media3; sponsorblock thành SkipSegments (domain) + SponsorBlockSegments (data, hash-prefix) + kiểm vị trí trong service; quality-changer thành tùy chọn Tự động/Cao/Tiết kiệm dữ liệu ở resolver. Tùy chọn lưu DataStore, service đọc trực tiếp. Khác biệt có chủ đích ghi ở UPSTREAM.md và bảng parity.
+- Giao diện: Cài đặt chia nhóm kiểu YouTube Music; bảng Âm thanh thêm hai hiệu ứng; Khám phá có icon và vạch màu theo dữ liệu nguồn; thanh âm lượng bỏ 99 nấc vẽ thành dải chấm (vẫn làm tròn 1%). Lỗi đã tái hiện và sửa: kệ Nghe lại chèn lên đầu Trang chủ ngay khi phát làm danh sách nhảy dưới ngón tay.
+- Kiểm: verifyArchitecture, 66 JVM tests (14 domain, 38 data, 6 playback, 8 app), `lintDebug` mọi module, assembleDebug đạt. Trên Pear_API36 đạt 13 instrumentation (storage 4, playback 3, app 6). liveSourceProbe: Cao 160 kbps webm, Tiết kiệm 48 kbps mp4.
+- Runtime Pear_API36: nạp MV Despacito (đoạn music_offtopic 0–21,8 s) vào hàng đợi debug; bật tùy chọn thì vị trí nhảy tới 21 821 ms sau khoảng 12 s, tắt thì phát liên tục khoảng 16 s. Bật cả bass booster và compressor khi đang phát: PLAYING, vị trí tăng đều, không lỗi/crash. Tiết kiệm dữ liệu: bài mới PLAYING bằng decoder AAC. Đã xem Cài đặt dọc/ngang, tiếng Việt, font 200%, Khám phá và bảng Âm thanh; ảnh ở `qa-results/desktop-port/`. Sau kiểm đã trả cài đặt QA về mặc định và xóa bài QA khỏi hàng đợi; connectedAndroidTest gỡ app debug nên dữ liệu thử cũ trên AVD không còn.
+- Chưa kiểm: nghe thực tế hiệu ứng trên loa/tai nghe (emulator không phát ra host), Redmi Note 11S, mạng di động thật cho chế độ Tự động, TalkBack. Chưa có: chọn nhóm SponsorBlock, EQ nhiều dải, đổi chất lượng giữa bài, crossfade, skip-disliked-songs (cần dislike), clock. Chưa commit/push.
+
+## 18/12/2026 — Album, lời đồng bộ và đầu ra âm thanh
+
+- Fetch upstream/master xác nhận mốc `5ef196ff050c`. Đối chiếu album-actions, album-color-theme, synced-lyrics và custom-output-device. Bảng parity ghi riêng phần Android đã có và phần còn lệch.
+- Album/playlist có nút thích hoặc bỏ thích toàn bộ bài trên thiết bị khi đã tải đủ danh sách. Room ghi một giao dịch qua MusicLibrary. Trang tiếp giữ thứ tự và bài trùng, cho thử lại khi lỗi. Bố cục rộng đặt ảnh bìa cạnh nút điều khiển, nền lấy màu từ bìa.
+- Lời đồng bộ có công tắc mốc thời gian, đoạn nhạc dạo và tô từ theo enhanced LRC. Bộ chọn đầu ra ở bảng Âm thanh dùng Android System UI từ API 34.
+- Đạt verifyArchitecture, 48 test JVM, :app:lintDebug và :app:assembleDebug. Trên Pear_API36 (Android 16), đạt 6 test app và 4 test storage. Có ca lỗi/tải tiếp/thích/bỏ thích/phát đúng thứ tự, seek về đoạn nhạc dạo, kiểm span của từ và mốc thời gian.
+- LiveBrowseProbe đọc album 10 bài, nhận thêm 100 bài từ một playlist dài và lấy radio 50 bài. Bản debug mở album Parachutes từ tìm kiếm, giữ trang qua xoay màn hình. Đã xem ảnh thật ở `qa-results/desktop-port/album-portrait.png` và `album-landscape.png`. Từ Now Playing mở mục Audio và xác nhận bộ chọn của System UI hiện đúng bài cùng đầu ra This phone.
+- Kiểm đợt này ở emulator, chưa lặp trên Redmi Note 11S, tai nghe/Bluetooth thật hoặc bản R8. Chưa có đánh giá/dislike tài khoản, bộ chỉnh màu như desktop hay bằng chứng LRCLIB trả timestamp từng từ cho một bài thật.
+
+## 18/12/2026 — Cài lên Redmi Note 11S
+
+- Cài bản QA (R8, ký debug) qua ADB không dây lên Redmi Note 11S, Android 13, HyperOS 1.0. App mở, giao diện tiếng Việt hiển thị đúng ở 1080×2400, font 1,17; MediaSession ở trạng thái phát; không thấy crash của app.
+- Chưa kiểm trên máy này: nghe khi khóa màn hình lâu, chính sách pin HyperOS, Bluetooth/tai nghe, đổi mạng, tải và phát offline.
+
+## 17/12/2026 — Giao diện kiểu YouTube Music và duyệt danh mục khách
+
+- Chủ dự án yêu cầu hoàn thiện app, giao diện chuẩn YouTube Music và tương thích mobile. Làm theo bố cục của YouTube Music, giữ tên/nhận diện Pear, không dùng logo YouTube.
+- Kiến trúc: giữ nguyên năm module và chiều phụ thuộc; verifyArchitecture đạt, feature UI chỉ import domain.
+- Thêm MusicBrowse/BrowseParser (Home, Khám phá, album, nghệ sĩ, playlist, tìm theo loại, gợi ý, radio, liên quan); playNext/appendToQueue; autoplay; theme tối mặc định; viết lại shell, tìm kiếm, thư viện, player, hàng đợi.
+- Lỗi đã tái hiện và sửa: Enter ở ô tìm kiếm quay về Trang chủ do focus nhảy sang nút Back; nhãn tab player bị cắt ở 320dp/font 200%; thư viện không còn chỗ cho danh sách trong cửa sổ thấp; player thấp che nút phát; tiêu đề nội dung vẫn tiếng Anh khi app tiếng Việt.
+- Kiểm: verifyArchitecture, 46 JVM tests, app:lintDebug, assembleDebug, assembleQa đạt. 11 instrumentation đạt trên API 36. liveBrowseProbe đạt với en và vi.
+- Xem tay trên emulator API 36: Trang chủ, Khám phá, album, nghệ sĩ, tìm kiếm, thư viện, cài đặt, menu bài, Now Playing, tiếp theo, liên quan, lời LRCLIB; dọc, ngang, 320dp font 200%, cửa sổ thấp; đổi sang tiếng Việt khi đang chạy. Bản QA/R8 phát nhạc thật (hàng đợi 50 bài). API 26 (tiếng Việt, font 200%) mở Trang chủ, phát và mở Now Playing; crash buffer trống.
+- Bản QA sau thiết kế mới: Phát tất cả playlist hai bài (MediaSession nhận hai mục, PLAYING); tải một bài 3,4 MB xong và hiện ở Tải xuống; thư viện cuộn được trong cửa sổ thấp font 200%. Chưa lặp lại ca phát offline sau thiết kế mới.
+- Chưa kiểm: Redmi Note 11S, TalkBack, split-screen, tablet, giao diện sáng sau thiết kế lại, Bluetooth/focus/đổi route, trang New releases/Charts/Moods từng cái bằng tay, mở nghệ sĩ từ menu bài.
+- Giới hạn: chưa có tài khoản/đồng bộ; playlist và trang duyệt chưa tải tiếp; mở nghệ sĩ từ bài hát dựa trên tên. `lintDebug` toàn module còn thất bại ở core:playback. Chưa commit/push.
+
 ## 17/12/2026 — Tiếp tục P2/P3/P4 và mở rộng kiểm tương thích (đang triển khai)
 
 - Chủ dự án yêu cầu tiếp tục đầy đủ tính năng, responsive và tương thích rộng; đã xác nhận Redmi Note 11S, chưa biết bản Android/MIUI/HyperOS đang dùng. Giữ minSdk 26, không hardcode model. Không tuyên bố mọi máy/mọi OS đã đạt.

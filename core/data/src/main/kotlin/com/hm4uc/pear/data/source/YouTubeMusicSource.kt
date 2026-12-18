@@ -1,8 +1,16 @@
 package com.hm4uc.pear.data.source
 
+import com.hm4uc.pear.domain.music.BrowsePage
+import com.hm4uc.pear.domain.music.BrowseResult
+import com.hm4uc.pear.domain.music.BrowseShelf
+import com.hm4uc.pear.domain.music.BrowseTarget
 import com.hm4uc.pear.domain.music.CatalogResult
+import com.hm4uc.pear.domain.music.CollectionKind
+import com.hm4uc.pear.domain.music.MusicBrowse
 import com.hm4uc.pear.domain.music.MusicCatalog
+import com.hm4uc.pear.domain.music.RadioResult
 import com.hm4uc.pear.domain.music.SearchCursor
+import com.hm4uc.pear.domain.music.SearchKind
 import com.hm4uc.pear.domain.music.SearchPage
 import com.hm4uc.pear.domain.music.SourceFailure
 import com.hm4uc.pear.domain.music.Track
@@ -17,10 +25,8 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonArray
-import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.JsonObjectBuilder
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonObject
@@ -38,9 +44,9 @@ import okhttp3.Response
 /** Guest catalog adapter. No account cookies or browser profile are imported. */
 class YouTubeMusicSource(
   baseUrl: String = "https://music.youtube.com/",
-  private val language: String = "en",
+  private val language: () -> String = { "en" },
   private val region: String = "VN",
-) : MusicCatalog, Closeable {
+) : MusicCatalog, MusicBrowse, Closeable {
   private val base = baseUrl.toHttpUrl()
   private val client = OkHttpClient.Builder()
     .connectTimeout(15, TimeUnit.SECONDS)
@@ -57,10 +63,8 @@ class YouTubeMusicSource(
         (cursor.query != normalized || cursor.sourceId != SOURCE_ID || cursor.token.isBlank()))) {
       return CatalogResult.Failure(SourceFailure.INVALID_REQUEST)
     }
-    return try {
-      val context = guestContext()
-      val body = buildJsonObject {
-        put("context", context)
+    return guarded({ CatalogResult.Failure(it) }) {
+      val root = post("search") {
         if (cursor == null) {
           put("query", normalized)
           put("params", SONG_FILTER)
@@ -68,28 +72,110 @@ class YouTubeMusicSource(
           put("continuation", cursor.token)
         }
       }
-      val request = Request.Builder()
-        .url(base.resolve("youtubei/v1/search")!!.newBuilder().addQueryParameter("prettyPrint", "false").build())
-        .header("User-Agent", USER_AGENT)
-        .header("Origin", base.toString().trimEnd('/'))
-        .header("X-Youtube-Client-Name", "67")
-        .header("X-Youtube-Client-Version", context.obj("client")?.text("clientVersion").orEmpty())
-        .post(body.toString().toRequestBody(JSON_MEDIA_TYPE))
-        .build()
-      val response = requestText(request)
-      parseSearch(json.parseToJsonElement(response).jsonObject, normalized)
-    } catch (cancelled: CancellationException) {
-      throw cancelled
-    } catch (failure: SourceRequestException) {
-      CatalogResult.Failure(failure.reason)
-    } catch (_: SerializationException) {
-      CatalogResult.Failure(SourceFailure.INVALID_RESPONSE)
-    } catch (_: IllegalArgumentException) {
-      CatalogResult.Failure(SourceFailure.INVALID_RESPONSE)
-    } catch (_: IOException) {
-      CatalogResult.Failure(SourceFailure.NETWORK)
+      parseSearch(root, normalized)
     }
   }
+
+  override suspend fun browse(target: BrowseTarget): BrowseResult = guarded({ BrowseResult.Failure(it) }) {
+    val root = post("browse") {
+      when (target) {
+        BrowseTarget.Home -> put("browseId", "FEmusic_home")
+        BrowseTarget.Explore -> put("browseId", "FEmusic_explore")
+        is BrowseTarget.NextSongs -> put("continuation", target.token)
+        is BrowseTarget.Page -> {
+          put("browseId", target.id)
+          target.params?.let { put("params", it) }
+        }
+      }
+    }
+    failureOf(root)?.let { return@guarded BrowseResult.Failure(it) }
+    if (target is BrowseTarget.NextSongs) {
+      val shelf = BrowseParser.nextSongs(root) ?: return@guarded BrowseResult.Failure(SourceFailure.INVALID_RESPONSE)
+      return@guarded BrowseResult.Success(BrowsePage(shelves = listOf(shelf)))
+    }
+    if (root["contents"] == null && root["header"] == null) return@guarded BrowseResult.Failure(SourceFailure.INVALID_RESPONSE)
+    val id = (target as? BrowseTarget.Page)?.id.orEmpty()
+    val kind = when {
+      id.startsWith("MPRE") -> CollectionKind.ALBUM
+      id.startsWith("VL") -> CollectionKind.PLAYLIST
+      else -> null
+    }
+    BrowseResult.Success(BrowseParser.page(root).copy(kind = kind))
+  }
+
+  override suspend fun find(query: String, kind: SearchKind): BrowseResult {
+    val normalized = query.trim()
+    if (normalized.isBlank()) return BrowseResult.Failure(SourceFailure.INVALID_REQUEST)
+    return guarded({ BrowseResult.Failure(it) }) {
+      val root = post("search") {
+        put("query", normalized)
+        put("params", when (kind) {
+          SearchKind.ALBUMS -> ALBUM_FILTER
+          SearchKind.ARTISTS -> ARTIST_FILTER
+          SearchKind.PLAYLISTS -> PLAYLIST_FILTER
+        })
+      }
+      failureOf(root)?.let { return@guarded BrowseResult.Failure(it) }
+      if (root["contents"] == null) return@guarded BrowseResult.Failure(SourceFailure.INVALID_RESPONSE)
+      val items = BrowseParser.page(root).shelves.flatMap { it.items }.distinct()
+      BrowseResult.Success(BrowsePage(shelves = if (items.isEmpty()) emptyList() else listOf(BrowseShelf("", items, isList = true))))
+    }
+  }
+
+  override suspend fun suggestions(query: String): List<String> {
+    if (query.isBlank()) return emptyList()
+    return guarded({ emptyList() }) {
+      BrowseParser.suggestions(post("music/get_search_suggestions") { put("input", query.trim()) })
+    }
+  }
+
+  override suspend fun radio(track: Track): RadioResult {
+    if (track.sourceId != SOURCE_ID || track.id.isBlank()) return RadioResult.Failure(SourceFailure.UNSUPPORTED)
+    return guarded({ RadioResult.Failure(it) }) {
+      val root = post("next") {
+        put("videoId", track.id)
+        put("playlistId", "RDAMVM" + track.id)
+        put("isAudioOnly", true)
+      }
+      failureOf(root)?.let { return@guarded RadioResult.Failure(it) }
+      val radio = BrowseParser.radio(root)
+      if (radio.tracks.isEmpty()) RadioResult.Failure(SourceFailure.UNAVAILABLE) else RadioResult.Success(radio)
+    }
+  }
+
+  private suspend fun post(endpoint: String, fields: JsonObjectBuilder.() -> Unit): JsonObject {
+    val context = localized(guestContext())
+    val body = buildJsonObject {
+      put("context", context)
+      fields()
+    }
+    val request = Request.Builder()
+      .url(base.resolve("youtubei/v1/$endpoint")!!.newBuilder().addQueryParameter("prettyPrint", "false").build())
+      .header("User-Agent", USER_AGENT)
+      .header("Origin", base.toString().trimEnd('/'))
+      .header("X-Youtube-Client-Name", "67")
+      .header("X-Youtube-Client-Version", context.obj("client")?.text("clientVersion").orEmpty())
+      .post(body.toString().toRequestBody(JSON_MEDIA_TYPE))
+      .build()
+    return json.parseToJsonElement(requestText(request)).jsonObject
+  }
+
+  private suspend fun <T> guarded(failure: (SourceFailure) -> T, block: suspend () -> T): T = try {
+    block()
+  } catch (cancelled: CancellationException) {
+    throw cancelled
+  } catch (error: SourceRequestException) {
+    failure(error.reason)
+  } catch (_: SerializationException) {
+    failure(SourceFailure.INVALID_RESPONSE)
+  } catch (_: IllegalArgumentException) {
+    failure(SourceFailure.INVALID_RESPONSE)
+  } catch (_: IOException) {
+    failure(SourceFailure.NETWORK)
+  }
+
+  private fun failureOf(root: JsonObject): SourceFailure? =
+    root.obj("error")?.let { httpFailure(it["code"]?.jsonPrimitive?.intOrNull ?: 500) }
 
   private suspend fun guestContext(): JsonObject = contextMutex.withLock {
     cachedContext?.let { return@withLock it }
@@ -106,54 +192,31 @@ class YouTubeMusicSource(
       val context = config?.obj("INNERTUBE_CONTEXT")
       val remoteClient = context?.obj("client")
       if (remoteClient?.text("clientVersion")?.isNotBlank() == true) {
-        val localized = JsonObject(context + ("client" to buildJsonObject {
-          remoteClient.forEach { (key, value) -> put(key, value) }
-          put("hl", language)
-          put("gl", region)
-        }))
-        cachedContext = localized
-        return@withLock localized
+        cachedContext = context
+        return@withLock context
       }
       offset = end + 1
     }
     throw SourceRequestException(SourceFailure.INVALID_RESPONSE)
   }
 
+  /** Headings and labels follow the language the app is showing now. */
+  private fun localized(context: JsonObject) = JsonObject(context + ("client" to buildJsonObject {
+    context.obj("client")?.forEach { (key, value) -> put(key, value) }
+    put("hl", language())
+    put("gl", region)
+  }))
+
   private fun parseSearch(root: JsonObject, query: String): CatalogResult {
-    root.obj("error")?.let { error ->
-      return CatalogResult.Failure(httpFailure(error["code"]?.jsonPrimitive?.intOrNull ?: 500))
-    }
+    failureOf(root)?.let { return CatalogResult.Failure(it) }
     if (root["contents"] == null && root["continuationContents"] == null &&
       root["onResponseReceivedActions"] == null) {
       return CatalogResult.Failure(SourceFailure.INVALID_RESPONSE)
     }
-    val items = findObjects(root, "musicResponsiveListItemRenderer")
-    val tracks = items.mapNotNull(::parseTrack).distinctBy { it.id }
+    val tracks = findObjects(root, "musicResponsiveListItemRenderer").mapNotNull { BrowseParser.song(it) }.distinctBy { it.id }
     val token = findObjects(root, "nextContinuationData").firstOrNull()?.text("continuation")
       ?: findObjects(root, "continuationCommand").firstOrNull()?.text("token")
     return CatalogResult.Success(SearchPage(tracks, token?.let { SearchCursor(query, SOURCE_ID, it) }))
-  }
-
-  private fun parseTrack(item: JsonObject): Track? {
-    val id = item.obj("playlistItemData")?.text("videoId") ?: return null
-    val columns = item.array("flexColumns").mapNotNull {
-      (it as? JsonObject)?.obj("musicResponsiveListItemFlexColumnRenderer")?.obj("text")?.array("runs")
-    }
-    val title = columns.firstOrNull()?.joinToString("") { (it as? JsonObject)?.text("text").orEmpty() }
-      ?.takeIf { it.isNotBlank() } ?: return null
-    val metadata = columns.getOrNull(1).orEmpty().mapNotNull { it as? JsonObject }
-    val artists = metadata.filter {
-      it.obj("navigationEndpoint")?.obj("browseEndpoint")?.text("browseId")?.startsWith("UC") == true
-    }.mapNotNull { it.text("text") }
-    val artist = artists.joinToString(", ").ifBlank {
-      metadata.firstOrNull()?.text("text").orEmpty()
-    }
-    val duration = metadata.mapNotNull { it.text("text") }.lastOrNull { DURATION.matches(it) }
-      ?.split(':')?.fold(0L) { seconds, part -> seconds * 60 + part.toLong() }?.times(1000)
-    val thumbnails = item.obj("thumbnail")?.obj("musicThumbnailRenderer")?.obj("thumbnail")
-      ?.array("thumbnails").orEmpty().mapNotNull { it as? JsonObject }
-    val artwork = thumbnails.maxByOrNull { it["width"]?.jsonPrimitive?.intOrNull ?: 0 }?.text("url")
-    return Track(id, title, artist, artwork, duration, SOURCE_ID)
   }
 
   private suspend fun requestText(request: Request): String = suspendCancellableCoroutine { continuation ->
@@ -183,12 +246,6 @@ class YouTubeMusicSource(
     client.connectionPool.evictAll()
   }
 
-  private fun findObjects(element: JsonElement, key: String): List<JsonObject> = when (element) {
-    is JsonObject -> listOfNotNull(element[key] as? JsonObject) + element.values.flatMap { findObjects(it, key) }
-    is JsonArray -> element.flatMap { findObjects(it, key) }
-    else -> emptyList()
-  }
-
   private fun objectEnd(text: String, start: Int): Int {
     var depth = 0
     var quoted = false
@@ -210,10 +267,6 @@ class YouTubeMusicSource(
     return -1
   }
 
-  private fun JsonObject.obj(key: String): JsonObject? = this[key] as? JsonObject
-  private fun JsonObject.array(key: String): List<JsonElement> = (this[key] as? JsonArray).orEmpty()
-  private fun JsonObject.text(key: String): String? = (this[key] as? JsonPrimitive)?.content
-
   private fun httpFailure(code: Int): SourceFailure = when (code) {
     401, 403 -> SourceFailure.AUTHENTICATION_REQUIRED
     429 -> SourceFailure.RATE_LIMITED
@@ -227,7 +280,9 @@ class YouTubeMusicSource(
     const val SOURCE_ID = "youtube-music"
     const val SONG_FILTER = "EgWKAQIIAWoKEAkQBRAKEAMQBA%3D%3D"
     const val USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36"
+    const val ALBUM_FILTER = "EgWKAQIYAWoKEAkQChAFEAMQBA%3D%3D"
+    const val ARTIST_FILTER = "EgWKAQIgAWoKEAkQChAFEAMQBA%3D%3D"
+    const val PLAYLIST_FILTER = "EgeKAQQoAEABagoQAxAEEAoQCRAF"
     val JSON_MEDIA_TYPE = "application/json; charset=utf-8".toMediaType()
-    val DURATION = Regex("""\d+(?::[0-5]\d){1,2}""")
   }
 }
